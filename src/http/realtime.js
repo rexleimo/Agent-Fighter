@@ -15,9 +15,10 @@ export async function handleMcpRoutes(ctx, req, res, url, p) {
     return true;
   }
 
-  if (p === '/mcp' || p.startsWith('/mcp/')) {
+  if (p === '/challenge/mcp' || p === '/mcp' || p.startsWith('/mcp/')) {
     const body = await readBody(req);
-    ctx.handleMCP(req, res, body).catch((err) => {
+    const handle = p === '/challenge/mcp' ? ctx.handleExamples : ctx.handleMCP;
+    handle(req, res, body).catch((err) => {
       console.error('[afl] MCP handler failed:', err);
       if (!res.headersSent) json(res, 500, { error: 'MCP handler failed' });
       else res.end();

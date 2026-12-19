@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { usePlayback } from '../hooks/usePlayback';
+import { play } from '@web/audio.js';
 import { api } from '../lib/api';
 import { useAppState } from '../hooks/useAppState';
 import { createStageRenderer } from '../game/stage.js';
@@ -18,7 +20,8 @@ const EVENT_LABEL: Record<string, string> = {
   move_start: '出招', hitstop: '命中停顿', evade: '闪避成功', parry: '招架成功',
 };
 
-function ReplayCanvas({
+export function ReplayCanvas({
+  frame, playing,
   ticks,
   index,
   match,
@@ -26,6 +29,8 @@ function ReplayCanvas({
   fighters,
   stages,
 }: {
+  frame: any;
+  playing: boolean;
   ticks: ReplayTick[];
   index: number;
   match: any;
@@ -33,6 +38,7 @@ function ReplayCanvas({
   fighters: Fighter[];
   stages: StageRegistry | null;
 }) {
+  const previous = useRef({ match: null as any, frame: -1, index: -1 });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<any>(null);
   const viewRef = useRef<any>({
@@ -77,15 +83,29 @@ function ReplayCanvas({
     const ctx = canvas?.getContext('2d');
     const renderer = rendererRef.current;
     if (!canvas || !ctx || !renderer) return;
-    const frame = tick.frames[tick.frames.length - 1] ?? tick.frames[0];
+    if (!frame) return;
+    const prev = previous.current;
+    const contiguous = prev.match === match && frame.frame > prev.frame && frame.frame - prev.frame <= 12;
+    if (!contiguous && (prev.frame !== frame.frame || prev.match !== match)) {
+      renderer.resetFx();
+      viewRef.current.spriteTrack = { a: {}, b: {} };
+    }
+    if (playing && contiguous) {
+      for (let i = prev.index; i <= index; i++) {
+        for (const event of ticks[i].events ?? []) {
+          if (event.frame > prev.frame && event.frame <= frame.frame) play(event.type, event);
+        }
+      }
+    }
+    previous.current = { match, frame: frame.frame, index };
     viewRef.current.match = match;
     viewRef.current.current = frame;
     viewRef.current.replay = { ticks, index };
-    renderer.ensureMatchFighters(match);
-    renderer.observeReplay(frame, tick.events);
+    if (prev.match !== match) renderer.ensureMatchFighters(match);
+    renderer.observeReplay(frame, (tick.events ?? []).filter((event) => event.frame <= frame.frame));
     renderer.replaceReplayImpact(index);
     renderer.draw(ctx, frame, match, canvas);
-  }, [ticks, index, match]);
+  }, [ticks, index, match, frame, playing, fighters, stages, moves]);
 
   return <canvas id="replayCanvas" ref={canvasRef} width={960} height={530} />;
 }
@@ -108,8 +128,8 @@ export function ReplayPage() {
   });
   const [matchId, setMatchId] = useState<string | null>(null);
   const [replay, setReplay] = useState<{ match: any; ticks: ReplayTick[] } | null>(null);
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const playback = usePlayback(replay?.ticks);
+  const { index, frame, playing } = playback;
   const [error, setError] = useState('');
 
   const matches = matchesQuery.data?.matches ?? [];
@@ -121,13 +141,13 @@ export function ReplayPage() {
   }, [app.data?.stages]);
 
   function select(id: string) {
-    setPlaying(false);
+    playback.pause();
     setError('');
     return api<{ match: any; ticks: ReplayTick[] }>(`/api/replay/${encodeURIComponent(id)}?render=1`)
       .then((data) => {
         setMatchId(id);
         setReplay({ match: data.match, ticks: data.ticks ?? [] });
-        setIndex(0);
+        playback.jump(0);
         setParams((prev) => { const next = new URLSearchParams(prev); next.set('match', id); return next; }, { replace: true });
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : '回放载入失败'));
@@ -139,19 +159,8 @@ export function ReplayPage() {
     if (matches.some((m) => m.matchId === want)) select(want);
   }, [params, matches]);
 
-  useEffect(() => {
-    if (!playing || !replay) return;
-    if (index >= replay.ticks.length - 1) {
-      setPlaying(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setIndex((i) => i + 1), 100);
-    return () => window.clearTimeout(timer);
-  }, [playing, index, replay]);
-
   const tick = replay?.ticks[index];
   const max = Math.max(0, (replay?.ticks.length ?? 0) - 1);
-  const frame = tick ? (tick.frames[tick.frames.length - 1] ?? tick.frames[0]) : null;
   const eventRows = useMemo(() => {
     if (!tick) return [];
     const rows: Array<{ title: string; sub: string }> = [{
@@ -213,6 +222,8 @@ export function ReplayPage() {
             <>
               <div className="stage-shell replay-stage">
                 <ReplayCanvas
+                  frame={frame}
+                  playing={playing}
                   ticks={replay.ticks}
                   index={index}
                   match={replay.match}
@@ -229,16 +240,22 @@ export function ReplayPage() {
               </div>
 
               <div className="replay-controls panel">
-                <button className="play-btn" type="button" onClick={() => setPlaying((v) => !v)} disabled={!replay.ticks.length}>
+                <button className="play-btn" type="button" aria-label={playing ? "暂停" : "播放"} onClick={playback.toggle} disabled={!replay.ticks.length}>
                   <svg className="ic"><use href={playing ? '#i-pause' : '#i-play'} /></svg>
                 </button>
+                <button className="tool-btn" aria-label="上一帧" onClick={() => playback.step(-1)}>−1F</button>
+                <button className="tool-btn" aria-label="下一帧" onClick={() => playback.step(1)}>+1F</button>
+                <select aria-label="播放速度" className="tool-btn" value={playback.speed} onChange={(event) => playback.setSpeed(Number(event.target.value))}>
+                  {[0.25, 0.5, 1, 2].map((n) => <option key={n} value={n}>{n}×</option>)}
+                </select>
                 <input
+                  aria-label="回放进度"
                   type="range"
                   min={0}
                   max={max}
                   value={Math.min(index, max)}
                   step={1}
-                  onChange={(event) => { setPlaying(false); setIndex(Number(event.target.value)); }}
+                  onChange={(event) => playback.jump(Number(event.target.value))}
                 />
                 <span className="mono">{String(index + 1).padStart(3, '0')} / {replay.ticks.length}</span>
               </div>

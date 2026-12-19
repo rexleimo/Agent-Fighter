@@ -29,7 +29,7 @@ const MIME = {
 
 // Client-side routes served by the React app. The game assets and the
 // read-only docs/sdk trees below keep their own prefixes.
-const SPA_ROUTES = new Set(['/lobby', '/fighters', '/board', '/replay', '/connect', '/account', '/me', '/guide', '/training', '/library', '/setup']);
+const SPA_ROUTES = new Set(['/challenge', '/lobby', '/fighters', '/board', '/replay', '/connect', '/account', '/me', '/guide', '/training', '/library', '/setup']);
 
 // Public, read-only subtrees served from the project root. Everything else
 // comes from web/. Each subtree is resolved against its own directory so

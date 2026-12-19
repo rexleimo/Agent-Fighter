@@ -56,6 +56,7 @@ export function parseReplay(text, matchId = 'local') {
     rulesVersion: head ? head.rulesVersion : undefined,
     agents: (head && head.agents) || [],
     fighters: (head && head.fighters) || undefined,
+    stage: head?.stage ?? null,
     start: (head && head.start) || undefined,
     ticks: lines,
   };

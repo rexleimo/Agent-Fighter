@@ -16,7 +16,7 @@ const pct = (value: number | undefined, max: number) =>
   `${Math.max(0, Math.min(100, ((value ?? 0) / max) * 100))}%`;
 
 /** Resolve fighter portraits from the asset manifest once; fall back to legacy art. */
-function usePortraits(fighters: Fighter[]) {
+export function usePortraits(fighters: Fighter[]) {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const ids = fighters.map((f) => f.id).join('|');
   useEffect(() => {
@@ -102,18 +102,19 @@ function FighterSide({
 }) {
   const fd = frame ? (mirror ? frame.b : frame.a) : null;
   const name = actor?.name ?? '等待连接';
-  const label = actor?.label ?? '—';
+  const fighter = fighters.find(f => f.id === (fd?.fighterId ?? actor?.fighterId));
+  const label = fighter?.name ?? actor?.label ?? '—';
   const rating = actor?.rating ?? '—';
-  const fighterCode = actor?.fighter?.code ?? '—';
+  const fighterCode = fighter?.code ?? actor?.fighter?.code ?? '—';
   return (
     <div className={`bh-side ${mirror ? 'bh-b' : 'bh-a'}`}>
       <div className="bh-identity">
         <span className="bh-name">{name}</span>
-        <span className="bh-elo mono">ELO {rating}</span>
+        <span className="bh-elo mono">{fd?.hp ?? '—'} HP</span>
       </div>
       <div className="bh-hpbar"><i style={{ width: pct(fd?.hp, 1000) }} /></div>
       <div className="bh-subline">
-        <span className="bh-label">{label} · {fighterCode}</span>
+        <span className="bh-label">{label} · {fighterCode}{rating !== '—' ? ' · ELO ' + rating : ''}</span>
       </div>
       <PowerGauge meter={fd?.meter} mirror={mirror} />
       <RosterPips side={roster} fighters={fighters} portraits={portraits} />

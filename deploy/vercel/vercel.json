@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "regions": ["sin1"],
+  "functions": {
+    "api/arena.js": {
+      "maxDuration": 300,
+      "includeFiles": "{web/assets/manifest.json,docs/**,skills/**,examples/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/arena?aflPath=api/:path*" },
+    { "source": "/ws/spectate", "destination": "/api/arena?aflPath=ws/spectate" },
+    { "source": "/challenge/mcp", "destination": "/api/arena?aflPath=challenge/mcp" },
+    { "source": "/mcp", "destination": "/api/arena?aflPath=mcp" },
+    { "source": "/healthz", "destination": "/api/arena?aflPath=healthz" },
+    { "source": "/SKILL.md", "destination": "/api/arena?aflPath=SKILL.md" },
+    { "source": "/:path*", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/assets/v/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}

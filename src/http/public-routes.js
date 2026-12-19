@@ -7,10 +7,27 @@ import path from 'node:path';
 import { assetsState, getManifest } from '../assets.js';
 import { CONFIG } from '../rules.js';
 import { docsManifest } from '../docs-index.js';
-import { json } from './shared.js';
+import { json, readJson } from './shared.js';
 
 export async function handlePublicRoutes(ctx, req, res, url, p) {
   const { league, manager, ROOT } = ctx;
+
+  if (p === '/api/challenge' && req.method === 'GET') {
+    json(res, 200, ctx.challenge.info);
+    return true;
+  }
+  if (p === '/api/challenge' && req.method === 'POST') {
+    const input = await readJson(req);
+    if (!input?.strategy) {
+      json(res, 400, { error: '需要策略 JSON' });
+      return true;
+    }
+    await ctx.challenge.fight(input, true).then(
+      (result) => json(res, 200, result),
+      (error) => json(res, 400, { error: error.message }),
+    );
+    return true;
+  }
 
   if (p === '/api/costs' && req.method === 'GET') {
     // The cost model plus what the platform is actually spending right now.

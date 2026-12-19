@@ -15,6 +15,7 @@ import '../../web/guide.css';
 import '../../web/manual.css';
 import '../../web/library.css';
 import './styles/app.css';
+import './styles/arena.css';
 
 if (import.meta.env.DEV) {
   const show = (title: string, detail: string) => {

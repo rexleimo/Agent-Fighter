@@ -19,6 +19,7 @@ import { installScene } from './stage/scene.js';
 
 export function createStageRenderer({ view, stageCanvas, replayCanvas }) {
   const S = view;
+  S.reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const ctx = { S, ART, stageCanvas, replayCanvas, GROUND, COLOR_A, COLOR_B, ACTION_LABEL };
 
   // Install in dependency order: art -> pose -> body -> overlay -> scene.

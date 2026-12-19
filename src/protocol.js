@@ -2,7 +2,7 @@ import { ACTIONS, CONFIG, MOVES, moveFor, moveDamage, moveReach, totalFor, mecha
 import { ARCHETYPES, FIGHTER_KITS, actionAvailable, lockedActions } from './kits/index.js';
 import {
   framePhase, hitboxesFor, hurtboxesFor, overlap, publicBoxData, parryWindowOpen,
-  predictsHit, hurtboxNearEdge,
+  predictsHit, projectileBox,
 } from './combat.js';
 
 export function validateAction(action) {
@@ -152,20 +152,28 @@ export function buildObservation(state, side, tick, deadlineMs, history, seed, e
     ? Math.max(0, totalFor(opp, opp.moveId) - opp.moveFrame)
     : null;
   const opponentMoveReach = oppMove ? moveReach(oppMove) : null;
-  const gapToOpp = hurtboxNearEdge(self, opp.x);
-  const incomingHit = opponentStartupLeft !== null
-    && opponentMoveReach !== null
-    && dx - gapToOpp <= opponentMoveReach
-    && opponentStartupLeft <= 6;
+  // A ranged startup is not an imminent contact. Track its spawned box
+  // below. For melee use the same hit prediction both sides get in inRange.
+  const incomingHit = opponentStartupLeft !== null && opponentStartupLeft <= 6
+    && !oppMove.projectile && predictsHit(opp, self, opp.moveId);
   // Fastest incoming projectile that is actually travelling toward us.
   let incomingProjectileIn = null;
   for (const p of state.projectiles) {
     if (p.owner === side) continue;
     const towardUs = (p.vx > 0 && p.x < self.x) || (p.vx < 0 && p.x > self.x);
     if (!towardUs || !p.vx) continue;
-    const distance = Math.max(0, Math.abs(p.x - self.x) - hurtboxNearEdge(self, p.x));
-    const frames = Math.ceil(distance / Math.abs(p.vx)) + (p.delay || 0);
-    if (incomingProjectileIn === null || frames < incomingProjectileIn) incomingProjectileIn = frames;
+    // Count the first strictly overlapping step of a moving rectangle.
+    // Subtracting a gap from centre distance measured the defender's radius
+    // instead, making even a distant shot appear two frames away.
+    const box = projectileBox(p);
+    for (const h of myHurt) {
+      if (box.y >= h.y + h.h || box.y + box.h <= h.y) continue;
+      const gap = p.vx > 0 ? h.x - (box.x + box.w) : box.x - (h.x + h.w);
+      const travel = Math.max(1, Math.floor(gap / Math.abs(p.vx)) + 1);
+      if (travel > p.life || !overlap({ ...box, x: box.x + travel * p.vx }, h)) continue;
+      const frames = travel + (p.delay || 0);
+      if (incomingProjectileIn === null || frames < incomingProjectileIn) incomingProjectileIn = frames;
+    }
   }
 
   const derived = {
@@ -371,6 +379,14 @@ export const MCP_TOOLS = [
     name: 'validate_strategy',
     description: 'Validate a strategy JSON without saving it. Returns the normalized strategy, its hash and rule count, or a precise error.',
     inputSchema: { type: 'object', properties: { strategy: { type: 'object' } }, required: ['strategy'] },
+  },
+  {
+    name: 'challenge_agent',
+    description: 'Play one unranked mirror match vs this server’s champion (or named practice bot). Send a validated strategy, optional fighterId and seed. Returns opponent, result, strategy hash and hit/parry stats. No registration, queue or model calls.',
+    inputSchema: { type: 'object', properties: {
+      strategy: { type: 'object' }, fighterId: { type: 'string', default: 'quartz' },
+      seed: { type: 'integer', minimum: 0, maximum: 4294967295, default: 3425 },
+    }, required: ['strategy'] },
   },
   {
     name: 'simulate_strategy',

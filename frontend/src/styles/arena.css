@@ -1,0 +1,163 @@
+/* Broadcast desk. The playing surface and its controls share a column, so
+   narrow screens never put a row of buttons on top of the fighters. */
+.arena-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(268px, 22vw, 340px);
+  gap: 16px;
+  align-items: start;
+}
+#view-live > .status-rail { margin-bottom: 12px; padding: 10px 15px; }
+#view-live .sr-note { line-height: 1.4; }
+.arena-grid .stage-shell, .challenge-rail, .challenge-screen {
+  min-width: 0;
+  border: 1px solid #344041;
+  border-radius: 0;
+  background: #0a1013;
+  box-shadow: 0 5px 0 #07090a;
+}
+.arena-grid .stage-topbar {
+  height: 30px;
+  z-index: 5;
+  padding: 0 18px;
+  background: #040910bf;
+  font-size: 13px;
+}
+.arena-grid .frame-readout { color: #b1c4d0; }
+.arena-grid .bh-top {
+  padding-top: 39px;
+  padding-bottom: 40px;
+  background: linear-gradient(#03060e 0%, #060f19b8 40%, transparent);
+  grid-template-columns: minmax(0,1fr) 76px minmax(0,1fr);
+}
+.arena-grid .bh-hpbar { height: 17px; border: 2px solid #070917; transform: skewX(-18deg); }
+.arena-grid .bh-b .bh-hpbar { transform: skewX(18deg); }
+.arena-grid .bh-hpbar::after {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), #070f1c55 calc(10% - 1px) 10%);
+}
+.arena-grid .bh-hpbar i { background: linear-gradient(#b4ffdf 7%, #21edb1 35%, #00af86 90%); }
+.arena-grid .bh-b .bh-hpbar i { background: linear-gradient(#ddfaff 7%, #5dcaff 35%, #3575f0 90%); }
+.arena-grid .bh-identity { justify-content: space-between; }
+.arena-grid .bh-elo { font-size: 18px; white-space: nowrap; }
+.arena-grid .bh-b .bh-elo { color: #91d2ff; }
+.arena-grid .bh-label, .arena-grid .bh-power-label { color: #eef6ff; }
+.arena-grid .bh-center { gap: 0; }
+.arena-grid .bh-round { color: #f4d090; line-height: 1; }
+.arena-grid .bh-timer { font-size: clamp(26px,2.7vw,37px); color: #fffce8; text-shadow: 0 3px #b86b33,0 6px 14px #000; }
+.arena-grid .bh-vs { display: none; }
+.arena-grid .bh-side { position: relative; }
+.arena-grid .bh-pips { position: absolute; top: 39px; gap: 4px; margin-top: 5px; }
+.arena-grid .bh-a .bh-pips { right: 0; }
+.arena-grid .bh-b .bh-pips { left: 0; }
+.arena-grid .bh-pip { width: 35px; height: 34px; }
+.arena-grid .bh-pip-face { top: -5px; left: -27px; width: 87px; }
+.arena-grid .bh-pip-code { display: none; }
+.arena-grid .bh-side:has(.bh-pips) .bh-label { max-width: calc(100% - 125px); }
+@media (max-width: 1150px) {
+  .arena-grid .bh-pip { width: 26px; height: 27px; }
+  .arena-grid .bh-pip-face { left: -22px; width: 70px; }
+  .arena-grid .bh-stock { width: 22px; }
+}
+.arena-grid .stage-tools { position: static; background: #13191e; padding: 8px 12px; }
+.arena-grid .tool-btn, .replay-controls .tool-btn { padding: 6px 9px; border-radius: 0; }
+.arena-grid .tool-btn:hover { color: white; }
+.arena-grid .expand-stage { margin-left: auto; }
+.arena-grid .stage-shell:fullscreen { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #040707; }
+.arena-grid .stage-shell:fullscreen #stage { width: min(100vw, calc((100vh - 54px) * 1.811)); }
+.arena-grid .stage-shell:fullscreen .stage-tools { width: 100%; position: absolute; bottom: 0; }
+
+.challenge-rail { align-self: stretch; display: flex; flex-direction: column; }
+.challenger-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 18px;
+  min-height: 167px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  background: repeating-linear-gradient(-55deg, #142d3000 0 9px, #cafff312 9px 10px),
+              linear-gradient(112deg,#101621 5%,#183944 49%,#16b59d);
+}
+.challenger-art::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(0deg,#070d14,transparent 65%),linear-gradient(90deg,#071018bb,transparent);
+}
+.challenger-art img { position: absolute; z-index: -2; width: 100%; right: -21%; top: 2%; transform: scaleX(-1); }
+.challenger-art h2 { font: 400 clamp(21px,2.3vw,33px)/1.25 var(--display); text-shadow: 3px 4px #081013; margin: 0; color: #fff8e0; }
+.challenger-art p, .challenge-copy p { font-size: 14px; line-height: 1.6; color: #bccbd1; margin: 0; }
+.challenge-rail .mono, .challenge-invite .mono { color: #55efbf; letter-spacing: .09em; font-size: 17px; }
+.challenge-copy, .editor { padding: 18px; display: grid; gap: 12px; }
+.challenge-copy h3 { font-size: 21px; margin: 0; color: white; }
+.fight-cta {
+  display: block; width: 100%; text-align: center; color: #042118; background: var(--accent);
+  border: none; border-bottom: 4px solid #007c58; padding: 12px; text-decoration: none;
+  font: bold 17px/1.35 var(--sans); letter-spacing: .08em; cursor: pointer;
+}
+.fight-cta:hover { background: #55f6c3; color: #001e15; text-decoration: none; }
+.fight-cta:disabled { opacity: .6; cursor: wait; }
+.rail-guide { display: grid; gap: 0; padding-top: 8px; }
+.rail-guide a { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #ffffff1a; color: white; text-decoration: none; }
+.rail-guide a:hover, .rail-guide b, .challenge-invite a { color: var(--accent); }
+.challenge-workshop { grid-template-columns: minmax(320px, 30%) minmax(0,1fr); }
+.editor { min-width: 0; }
+.editor h2 { margin: 0; }
+.editor textarea, .editor select, .preset-list button {
+  background: #080e12; border: 1px solid #374045; color: #e4eefd; padding: 9px; width: 100%;
+}
+.editor textarea { font: 13px/1.55 Consolas, monospace; resize: vertical; min-height: 270px; tab-size: 2; color: #b6ffdf; }
+.editor [role=alert] { color: #ff9e8a; overflow-wrap: anywhere; }
+.preset-list { display: flex; gap: 6px; }
+.preset-list button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.challenge-invite { position: relative; overflow: hidden; isolation: isolate; padding: clamp(18px,4.5vw,74px); background: radial-gradient(ellipse at top right,#16413e,transparent 75%); }
+.challenge-invite img { position: absolute; top: 0; right: -7%; width: 54%; z-index: -1; opacity: .35; transform: scaleX(-1); }
+.challenge-invite h2 { font-size: clamp(22px,2.3vw,38px); }
+.challenge-invite p, .duel-summary p { margin-top: 18px; color: #c3cdd3; }
+.challenge-invite code { display: block; padding: 16px; line-height: 1.8; background: #030708aa; border-left: 3px solid var(--accent); margin: 14px 0; overflow-wrap: anywhere; }
+.duel-summary { padding: 12px 20px; }
+.replay-controls { flex-wrap: wrap; }
+.replay-controls input[type=range] { min-width: 105px; flex: 1; }
+@media (max-width: 1180px) {
+  .challenge-copy { padding: 12px; gap: 8px; }
+  .rail-guide a { padding: 6px 0; }
+  .arena-grid .tool-btn { padding: 5px; }
+}
+@media (max-width: 980px) {
+  .arena-grid { grid-template-columns: minmax(0,1fr); }
+  .challenge-rail { display: grid; grid-template-columns: 1fr 1fr; }
+  .arena-grid .bh-top { padding-top: 34px; }
+  .arena-grid .bh-name { font-size: 11px; }
+}
+@media (max-width: 640px) {
+  #view-live > .status-rail { padding: 8px; }
+  #view-live .sr-note, #view-live .sr-metrics, #view-live .sr-source-tag { display: none; }
+  #view-live > .status-rail:not(.sr-intermission) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  #view-live .sr-title { font-size: 14px; }
+  #view-live .sr-led { display: none; }
+  .arena-grid .stage-topbar { padding: 0 8px; height: 19px; }
+  .arena-grid .live-badge { font-size: 11px; }
+  .arena-grid .frame-readout, .arena-grid .bh-subline, .arena-grid .bh-elo, .arena-grid .bh-power-label, .arena-grid .bh-round, .arena-grid .bh-pip-code { display: none; }
+  .arena-grid .bh-top { padding: 23px 8px 0; grid-template-columns: 1fr 32px 1fr; gap: 4px; }
+  .arena-grid .bh-hpbar { height: 8px; margin-top: 2px; border-width: 1px; }
+  .arena-grid .bh-name { font-size: 9px; }
+  .arena-grid .bh-power { margin-top: 1px; }
+  .arena-grid .bh-stock { height: 4px; width: 18px; }
+  .arena-grid .bh-pips { top: 18px; gap: 2px; }
+  .arena-grid .bh-pip { height: 14px; width: 17px; }
+  .arena-grid .bh-pip-face { left: -11px; width: 39px; top: -2px; }
+  .topbar .brand-text { display: block; }
+  .topbar .brand-sub { display: none; }
+  .topbar .brand-name { font-size: clamp(8px,2.6vw,12px); }
+  .arena-grid .bh-timer { font-size: 23px; }
+  .arena-grid .stage-tools { padding: 6px; gap: 4px; }
+  .arena-grid .tool-btn { font-size: 13px; flex: 1 1 21%; white-space: nowrap; }
+  .challenge-rail { grid-template-columns: minmax(0,1fr); }
+  .challenger-art img { top: -12%; width: 67%; right: -7%; }
+  .challenge-copy { padding: 16px; }
+  .replay-controls { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-grid .bh-hpbar i { animation: none; transition: none; }
+}

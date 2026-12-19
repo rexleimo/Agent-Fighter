@@ -9,6 +9,7 @@ export function StageCanvas({ frameQueue, current, match, moves, fighters, tools
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<any>(null);
   const matchRef = useRef(match);
+  const roundRef = useRef<string | null>(null);
   const dirtyRef = useRef(true);
   const viewRef = useRef<any>({
     moves: {},
@@ -42,7 +43,9 @@ export function StageCanvas({ frameQueue, current, match, moves, fighters, tools
     const loop = (now: number) => {
       const dt = Math.min(100, now - last);
       last = now;
-      clock += dt;
+      // Do not bank idle time while waiting for the next packet. Otherwise the
+      // next six pictures are spent in two paints, followed by another gap.
+      clock = frameQueue.current.length ? Math.min(clock + dt, 100) : 0;
       let played = 0;
       while (clock >= 1000 / 60 && frameQueue.current.length && played < 4) {
         clock -= 1000 / 60;
@@ -55,9 +58,9 @@ export function StageCanvas({ frameQueue, current, match, moves, fighters, tools
         // the matching hit/block/ko sounds (fireSounds runs inside draw()).
         // Without this, the sound toggle exists but no hit cue ever fires.
         if (frame.events?.length) renderer.ingestLiveEvents(frame.events);
-        renderer.draw(ctx, frame, matchRef.current, canvas);
+        if (frameQueue.current.length === 0) clock %= 1000 / 60;
       }
-      if (played === 0 && dirtyRef.current) {
+      if (played || dirtyRef.current) {
         renderer.draw(ctx, current.current, matchRef.current, canvas);
         dirtyRef.current = false;
       }
@@ -90,13 +93,19 @@ export function StageCanvas({ frameQueue, current, match, moves, fighters, tools
     viewRef.current.match = match;
     matchRef.current = match;
     viewRef.current.lastResult = lastResult;
-    if (match?.lastFrame) {
-      current.current = match.lastFrame;
-      viewRef.current.current = match.lastFrame;
+    // The spectator reducer creates a new match object every 100 ms.
+    // Only a genuine transition may discard in-flight effects or rewind frames.
+    const id = JSON.stringify([match?.matchId, match?.round, match?.team?.round]);
+    if (roundRef.current !== id) {
+      roundRef.current = id;
+      current.current = match?.lastFrame ?? null;
+      viewRef.current.current = current.current;
+      viewRef.current.spriteTrack = { a: {}, b: {} };
+      rendererRef.current?.ensureMatchFighters(match);
+      rendererRef.current?.resetFx();
+      dirtyRef.current = true;
     }
-    rendererRef.current?.ensureMatchFighters(match);
-    rendererRef.current?.resetFx();
-    dirtyRef.current = true;
+    if (lastResult) dirtyRef.current = true;
   }, [match, lastResult, current]);
 
   return <canvas id="stage" ref={canvasRef} width={960} height={530} />;

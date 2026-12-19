@@ -46,7 +46,9 @@ function decodeComponent(value) {
   return decoded;
 }
 
-export function createMCPHandler(league, manager = null, accounts = null) {
+const EXAMPLE_TOOLS = new Set(['get_rules', 'list_fighters', 'get_strategy_template', 'validate_strategy', 'challenge_agent']);
+
+export function createMCPHandler(league, manager = null, accounts = null, challenge = null, examplesOnly = false) {
   /**
    * A player MCP service is one URL per player. The key can arrive as
    * /mcp/<key>, ?key=<key>, or an Authorization: Bearer header. A valid key
@@ -163,6 +165,10 @@ export function createMCPHandler(league, manager = null, accounts = null) {
     submit_strategy: (args, auth) => league.submitStrategy({ ...args, token: agentFor(args, auth).token }),
     get_strategy_template: () => league.getStrategyTemplate(),
     validate_strategy: (args) => league.validateStrategyTool(args),
+    challenge_agent: (args) => {
+      if (!challenge) throw new Error('Challenge arena unavailable');
+      return challenge.fight(args);
+    },
     simulate_strategy: (args) => league.simulateStrategyTool(args),
     get_cost_model: () => league.costModel(),
     get_stages: () => league.stageModel(),
@@ -267,6 +273,18 @@ export function createMCPHandler(league, manager = null, accounts = null) {
 
   async function dispatch(message, auth) {
     const { id, method, params = {} } = message;
+    if (examplesOnly) {
+      if (method === 'initialize') return ok(id, {
+        protocolVersion: params.protocolVersion || '2025-06-18',
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: 'AFL Challenge', version: '0.14.1' },
+        instructions: 'Unranked mirror matches only. Read get_rules, edit get_strategy_template, validate_strategy then challenge_agent.',
+      });
+      if (method === 'tools/list') return ok(id, { tools: MCP_TOOLS.filter(t => EXAMPLE_TOOLS.has(t.name)) });
+      if (method === 'ping') return ok(id, {});
+      if (id === undefined) return null;
+      if (method !== 'tools/call' || !EXAMPLE_TOOLS.has(params?.name)) return fail(id, -32601, 'Unavailable in challenge mode');
+    }
     if (method === 'initialize') {
       return ok(id, {
         protocolVersion: params.protocolVersion || '2025-06-18',
@@ -333,7 +351,7 @@ export function createMCPHandler(league, manager = null, accounts = null) {
 
   return async function handleMCP(req, res, bodyText) {
     const headers = { 'Content-Type': 'application/json; charset=utf-8' };
-    const auth = await authFrom(req);
+    const auth = examplesOnly ? null : await authFrom(req);
     if (auth && auth.error) {
       res.writeHead(401, headers);
       res.end(JSON.stringify(fail(null, -32001, auth.error)));

@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './lib/api';
+import { ChallengePage } from './pages/ChallengePage';
 import { Sprite } from './components/Sprite';
 import { TopBar } from './components/TopBar';
 import { Footer } from './components/Footer';
@@ -77,6 +78,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<RootRoute />} />
           <Route path="/setup" element={<SetupPage />} />
+          <Route path="/challenge" element={<Page id="view-challenge"><ChallengePage /></Page>} />
           <Route path="/lobby" element={<Page id="view-lobby"><LobbyPage /></Page>} />
           <Route path="/fighters" element={<Page id="view-fighters"><FightersPage /></Page>} />
           <Route path="/board" element={<Page id="view-board"><BoardPage /></Page>} />

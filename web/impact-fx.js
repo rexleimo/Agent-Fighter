@@ -13,6 +13,8 @@
  * window of past ticks and still show every hit in the right place.
  */
 
+import { strike } from './strike.js';
+
 const LIFE = 46;
 
 const PART_TYPES = new Set([
@@ -45,8 +47,6 @@ const FX_PATHS = {
     'M -0.24 -1 C 0.62 -0.86 1 -0.36 1 0 C 1 0.36 0.62 0.86 -0.24 1',
     'M 0 0.52 C 0.4 0.42 0.62 0.2 0.62 0 C 0.62 -0.2 0.4 -0.42 0 -0.52',
   ],
-  // Two chevrons opening along the direction of travel.
-  spark: ['M 0.14 -0.8 L 0.94 0 L 0.14 0.8', 'M 0.04 -0.44 L 0.52 0 L 0.04 0.44'],
   // Braced plate: a flat front edge with the body mass behind it.
   armor: ['M 0.74 -1 L 0.74 1', 'M 0.74 -0.62 L -0.1 -0.34 M 0.74 0.62 L -0.1 0.34'],
   // Comma-shaped puff that trails away from the direction of travel.
@@ -146,7 +146,7 @@ export function createImpactFx({
     }
   }
 
-  function draw(c, frame, match, w, h) {
+  function draw(c, frame, match, w, h, camera = null) {
     if (!frame) return;
     const now = frame.frame;
     parts = parts.filter((p) => now - p.born < LIFE);
@@ -167,36 +167,13 @@ export function createImpactFx({
       // can be scrubbed backwards, so it must not be drawn here.
       if (age < 0) continue;
       const k = Math.max(0, 1 - age / LIFE);
-      const x = p.x !== undefined ? p.x : w / 2;
-      const y = p.y !== undefined ? ground + p.y : h * 0.45;
+      c.globalAlpha = Math.min(1, k * 1.8);
+      const x = p.x !== undefined ? p.x * (camera?.a ?? 1) + (camera?.e ?? 0) : w / 2;
+      const y = p.y !== undefined ? (ground + p.y) * (camera?.d ?? 1) + (camera?.f ?? 0) : h * 0.45;
       const dir = facingOf(p, CUE_OWNER[p.type] || 'by');
       c.textAlign = 'center';
       if (p.type === 'hit') {
-        const r = 8 + age * 2.6;
-        c.strokeStyle = 'rgba(255,196,110,' + (k * 0.9).toFixed(2) + ')';
-        c.lineWidth = 3 * k + 0.6;
-        c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
-        for (let i = 0; i < 8; i += 1) {
-          // The star's spin has to reverse with the facing as well: a regular
-          // eight-spoke figure is mirror-symmetric, so reflecting the drawing
-          // is exactly negating the rotation. Spinning both sides the same way
-          // is what made the right fighter's impact look like a different effect.
-          const a = (i / 8) * Math.PI * 2 + dir * age * 0.05;
-          c.beginPath();
-          c.moveTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6);
-          c.lineTo(x + Math.cos(a) * (16 + age), y + Math.sin(a) * (16 + age));
-          c.stroke();
-        }
-        drawMirrored(c, x, y, dir, 20 + age * 2.1, [
-          [FX_PATHS.spark[0], 'rgba(255,236,196,' + (k * 0.95).toFixed(2) + ')', 3.4],
-          [FX_PATHS.spark[1], 'rgba(255,178,96,' + (k * 0.7).toFixed(2) + ')', 2.2],
-        ]);
-        c.font = '700 ' + (18 + Math.min(8, age * 0.4)) + 'px ui-monospace, monospace';
-        c.lineWidth = 3; c.strokeStyle = 'rgba(8,14,22,.9)';
-        const txt = '-' + p.damage + (p.combo > 1 ? '  ' + p.combo + ' HIT' : '');
-        c.strokeText(txt, x, y - 24 - age * 0.6);
-        c.fillStyle = p.knockdown ? '#ff8a6b' : '#ffd166';
-        c.fillText(txt, x, y - 24 - age * 0.6);
+        strike(c, x, y, dir, p, age);
       } else if (p.type === 'block') {
         drawMirrored(c, x, y, dir, 22 + age * 0.8, [
           [FX_PATHS.guard[0], 'rgba(130,205,255,' + k.toFixed(2) + ')', 3],
@@ -222,9 +199,13 @@ export function createImpactFx({
         c.fillText('CANCEL → ' + plainLabel(p.into), w / 2, 118 - age * 0.5);
       } else if (p.type === 'move_start' && ['special', 'ex', 'super'].includes(p.move)) {
         const side = p.by;
-        c.font = '700 14px ui-monospace, monospace';
+        if (age > 28 || p.move === 'super') continue;
+        c.font = '900 19px "Microsoft YaHei", sans-serif';
+        c.lineWidth = 4;
+        c.strokeStyle = '#110f23';
+        c.strokeText(p.label || labelFor(side, p.move, match), side === 'a' ? w * 0.27 : w * 0.73, 138 - age * 0.45);
         c.fillStyle = 'rgba(255,225,160,' + k.toFixed(2) + ')';
-        c.fillText(labelFor(side, p.move, match), side === 'a' ? w * 0.27 : w * 0.73, 104 - age * 0.35);
+        c.fillText(p.label || labelFor(side, p.move, match), side === 'a' ? w * 0.27 : w * 0.73, 138 - age * 0.45);
       } else if (p.type === 'parry') {
         // The read itself is invisible, so draw what the kernel just cancelled:
         // a flat flash where the attack was, plus the meter it bought.
@@ -276,6 +257,7 @@ export function createImpactFx({
       }
     }
 
+    c.globalAlpha = 1;
     if (frame.superFlash > 0) {
       const k = Math.min(1, frame.superFlash / 30);
       c.fillStyle = 'rgba(255,238,205,' + (0.16 * k).toFixed(3) + ')';
@@ -304,7 +286,7 @@ export function createImpactFx({
         c.fillText(title, w / 2, 196);
         c.font = '600 11px ui-monospace, monospace';
         c.fillStyle = 'rgba(255,220,170,.75)';
-        c.fillText('SUPER · 3 HIT · 100 METER', w / 2, 216);
+        c.fillText('SUPER  /  100 METER', w / 2, 216);
       }
     }
     c.restore();

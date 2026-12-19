@@ -2,6 +2,8 @@
  * Main scene painter and the renderer's public API.
  * Extracted from stage.js without changing any drawing behaviour.
  */
+import { camera, foreground, bloom } from './depth.js';
+
 export function installScene(ctx) {
   const {
     S, stageCanvas, stageFx, replayFx, impactFx, koCinema, ART, GROUND,
@@ -23,6 +25,8 @@ export function installScene(ctx) {
   }
 
 function draw(c, frame, match, canvas) {
+  S.current = frame;
+  S.technical = S.showBoxes || S.showBones || S.showRuler || S.showGrid;
   S.lastDraw = { ctx: c, frame, match, canvas };
   const w = canvas.width;
   const h = canvas.height;
@@ -32,7 +36,7 @@ function draw(c, frame, match, canvas) {
   c.clearRect(0, 0, w, h);
   // Impact shake: a short zoom plus a jolt, so the frame edges never show
   // a gap while the scene is displaced.
-  const sh = S.showFx && frame ? fx.shake(frame) : { x: 0, y: 0, amp: 0 };
+  const sh = S.showFx && !S.technical && !S.reducedMotion && frame ? fx.shake(frame) : { x: 0, y: 0, amp: 0 };
   if (sh.x || sh.y) {
     // Zoom off the impulse envelope, never off the noise sample: deriving it
     // from |x|+|y| put the whole frame between 1.00 and 1.05 by chance on
@@ -121,12 +125,14 @@ function draw(c, frame, match, canvas) {
   } else {
     // Painted stage: keep only a faint floor line, arena bounds and the
     // optional debug grid. Everything else comes from the illustration.
-    c.strokeStyle = 'rgba(200,232,255,.16)';
-    c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(0, GROUND); c.lineTo(w, GROUND); c.stroke();
-    c.strokeStyle = 'rgba(53,214,164,.30)';
-    c.lineWidth = 1;
-    for (const bx of [40, 920]) { c.beginPath(); c.moveTo(bx, 52); c.lineTo(bx, GROUND); c.stroke(); }
+    if (S.technical) {
+      c.strokeStyle = 'rgba(200,232,255,.16)';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(0, GROUND); c.lineTo(w, GROUND); c.stroke();
+      c.strokeStyle = 'rgba(53,214,164,.30)';
+      c.lineWidth = 1;
+      for (const bx of [40, 920]) { c.beginPath(); c.moveTo(bx, 52); c.lineTo(bx, GROUND); c.stroke(); }
+    }
     if (S.showGrid) {
       c.strokeStyle = 'rgba(120,160,190,.10)';
       c.lineWidth = 1;
@@ -137,12 +143,12 @@ function draw(c, frame, match, canvas) {
   // Weather / light / parallax over whichever plate was painted, driven by the
   // match seed so a replay of this match reproduces the same particle field.
   drawStageLayers(c, w, h, S.stageRegistry && S.stageRegistry[stageId],
-    match && match.seed, match && match.tick);
+    match && match.seed, (frame?.frame || 0) / 6);
   const mode = (match && match.mode) || 'demo';
   const arenaName = (S.stageRegistry && S.stageRegistry[stageId] && S.stageRegistry[stageId].label)
     || (stageId === 'stage_main' ? 'NEON ARENA' : null);
   const stage = mode === 'ranked' ? 'RANKED ARENA' : mode === 'scrim' ? 'PRIVATE SCRIM' : 'NEUTRAL GRID';
-  const technical = S.showBoxes || S.showBones || S.showRuler || S.showGrid;
+  const technical = S.technical;
   if (technical) {
     c.font = '10px ui-monospace, monospace';
     c.fillStyle = 'rgba(138,156,176,.45)';
@@ -181,6 +187,11 @@ function draw(c, frame, match, canvas) {
     c.textAlign = 'left';
   }
 
+  if (S.showFx && !technical && !S.reducedMotion) {
+    const { x, y, scale } = camera(frame);
+    c.translate(x, y);
+    c.scale(scale, scale);
+  }
   for (const p of frame.projectiles || []) {
     const pal = fighterDef(p.owner, match).palette;
     // The projectile is drawn AT THE SIZE OF ITS OWN HITBOX, so the picture
@@ -193,6 +204,18 @@ function draw(c, frame, match, canvas) {
     c.save();
     c.translate(p.x, GROUND + p.y);
     if ((p.delay || 0) > 0) { c.restore(); continue; }
+    if (S.showFx) {
+      const facing = frame[p.owner]?.facing || 1;
+      bloom(c, 0, 0, bw * 1.35, pal.light, 0.62);
+      for (let i = 0; i < 6; i++) {
+        const dy = Math.sin(frame.frame * 0.33 + i * 2) * bh * 0.37;
+        const length = bw * (1 + i / 4);
+        const tail = c.createLinearGradient(0, 0, -facing * length, 0);
+        tail.addColorStop(0, pal.light); tail.addColorStop(1, pal.base + '00');
+        c.fillStyle = tail;
+        c.fillRect(0, dy, -facing * length, i + 1);
+      }
+    }
     if (beam) {
       const grad = c.createLinearGradient(-bw / 2, 0, bw / 2, 0);
       grad.addColorStop(0, 'rgba(255,255,255,0)');
@@ -229,7 +252,10 @@ function draw(c, frame, match, canvas) {
   drawFighter(c, frame.b, 'b', frame, match);
   drawFighter(c, frame.a, 'a', frame, match);
 
-  impactFx[canvas === stageCanvas ? 'stage' : 'replay'].draw(c, frame, match, w, h);
+  const world = c.getTransform();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (S.showFx && !technical && !S.reducedMotion) foreground(c, frame, S.stageRegistry?.[stageId], match?.seed);
+  impactFx[canvas === stageCanvas ? 'stage' : 'replay'].draw(c, frame, match, w, h, world);
   if (technical) {
     drawFrameBar(c, frame.a, 52, h - 34, 320, 'a', match);
     drawFrameBar(c, frame.b, w - 52 - 320, h - 34, 320, 'b', match);

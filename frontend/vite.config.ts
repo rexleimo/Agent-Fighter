@@ -20,6 +20,7 @@ export default defineConfig({
     proxy: {
       '/api': target,
       '/mcp': target,
+      '/challenge/mcp': target,
       '/ws': { target: 'ws://127.0.0.1:8787', ws: true },
       '/assets': target,
       '/docs': target,

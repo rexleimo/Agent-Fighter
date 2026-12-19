@@ -153,7 +153,6 @@ export async function loadStageArt(stageId) {
   if (!plate) return loadStageArtFallback(key);
   const img = await loadImage(plate.path, legacyArtUrl(plate.id));
   stageImages.set(key, img);
-  if (!stageImages.get('stage_main')) stageImages.set('stage_main', img);
   state.stage = img;
   return img;
 }
@@ -162,7 +161,6 @@ export async function loadStageArt(stageId) {
 async function loadStageArtFallback(key) {
   const img = await loadImage(null, legacyArtUrl(key));
   stageImages.set(key, img);
-  if (!stageImages.get('stage_main')) stageImages.set('stage_main', img);
   state.stage = img;
   return img;
 }

@@ -107,7 +107,10 @@ export function selectFrame(anim, f, globalFrame) {
     // the topple drawing plays, and the floor drawing takes over the frame the
     // body lands. A timed swap put the body on the floor while it was still
     // rising, which read as the character teleporting between two poses.
-    if ((f.y || 0) < -8) return { clipId: 'knockdown', idx: 0 };
+    // Hold the flinch during the initial contact freeze. The wakeup clock
+    // alone cannot tell first contact from an actual landing.
+    if (f.contactFreeze > 3 && w >= 21) return { clipId: 'hitstun', idx: 0 };
+    if ((f.y || 0) < -8 || (f.contactFreeze > 0 && w >= 21)) return { clipId: 'knockdown', idx: 0 };
     // Kneel -> crouch -> combat stance. The last drawing is the sheet's
     // otherwise unused `wakeup` cell; handing straight from the crouch to idle
     // read as a pop because the two drawings differ in height by half a body.
@@ -127,6 +130,10 @@ export function selectFrame(anim, f, globalFrame) {
     const settling = held > 0 && held <= HITSTUN_SETTLE && clips.hitstun.frames.length > 1;
     return { clipId: 'hitstun', idx: settling ? 1 : 0 };
   }
+  // Defensive states have no dedicated atlas. Use the existing brace and
+  // low retreat drawings instead of leaving the defender breathing in idle.
+  if (state === 'parry' && clips.guard) return { clipId: 'guard', idx: f.parrying ? 1 : 0 };
+  if (state === 'dodge' && clips.crouch) return { clipId: 'crouch', idx: f.invuln ? 1 : 0 };
   if (state === 'guard' || (f.blockstun || 0) > 0) {
     if ((f.blockstun || 0) > 0 && clips.blockstun) return { clipId: 'blockstun', idx: 0 };
     return { clipId: 'guard', idx: 1 };
@@ -175,6 +182,7 @@ export function drawSprite(c, f, { gx, gy, globalFrame, height = 204, tint = nul
   c.save();
   c.globalAlpha = alpha;
   c.translate(gx, gy);
+  c.imageSmoothingEnabled = false;
   c.scale(-facing * k, k); // sprites face left natively; flip to face right
   if (tint) c.filter = tint;
   // Frames are tight ink crops offset from the anchor, so a wide lunge keeps

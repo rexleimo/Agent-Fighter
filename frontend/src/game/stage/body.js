@@ -2,6 +2,8 @@
  * Fighter body painting: sprite/rig cutout, procedural fallback and portrait.
  * Extracted from stage.js without changing any drawing behaviour.
  */
+import { bloom } from './depth.js';
+import { drawMotion } from './motion.js';
 import { drawRig } from '@web/rig.js';
 import { drawSprite, ensureSprites, spritesReady } from '@web/sprite.js';
 import { ART, GROUND } from './shared.js';
@@ -24,7 +26,7 @@ function drawSpriteBody(c, img, o) {
   const state = f.state || 'idle';
   const acting = state === 'attack' || state === 'projectile' || state === 'special';
   const m = S.moves[f.moveId];
-  const active = Boolean(m && acting && f.moveFrame >= m.startup && f.moveFrame < m.startup + m.active);
+  const active = S.showFx && acting && (f.phase ? f.phase.phase === 'active' : m && f.moveFrame >= m.startup && f.moveFrame < m.startup + m.active);
   let sx = 1, sy = 1, lean = 0, bob = 0, flashing = false;
   const track = (S.spriteTrack[o.side] = S.spriteTrack[o.side] || {});
   if (state === 'hitstun') {
@@ -41,7 +43,7 @@ function drawSpriteBody(c, img, o) {
   }
   if (state === 'walk' || state === 'dash') bob = Math.sin(((S.current && S.current.frame) || 0) * 0.24) * 2.2;
   if (f.y < -2) bob = -2;
-  if (state === 'hitstun' && (track.flashLeft || 0) > 0) {
+  if (S.showFx && state === 'hitstun' && (track.flashLeft || 0) > 0) {
     flashing = true;
     track.flashLeft -= 1;
   }
@@ -57,12 +59,26 @@ function drawSpriteBody(c, img, o) {
     if (flashing) filters.push('saturate(1.45)', 'brightness(1.12)', 'contrast(1.06)');
     if (o.side === 'b') filters.push('hue-rotate(-14deg)', 'saturate(1.06)', 'brightness(0.97)');
     const tint = filters.join(' ');
+    if (S.showFx && !S.technical) {
+      // Reflect the exact current pose about the floor. A rising body and its
+      // reflection separate by the same jump, with a shorter, dimmer image.
+      c.save();
+      c.translate(0, GROUND + 3); c.scale(1, -0.38);
+      drawSprite(c, f, { gx, gy: f.y, globalFrame, height: H, alpha: 0.19, tint: 'blur(2px) saturate(1.6)' });
+      c.restore();
+      bloom(c, gx, GROUND + 2, 83, pal.base, 0.23, 0.09);
+      if (f.state === 'dash' || f.state === 'dodge' || active && ['ex', 'super'].includes(f.moveId)) {
+        const sign = f.state === 'dodge' ? -dir : dir;
+        drawSprite(c, f, { gx: gx - 34 * sign, gy, globalFrame, height: H, alpha: 0.2, tint: 'saturate(2) brightness(1.5)' });
+      }
+    }
     if (active) {
       // Motion ghost: dark and saturated. A brightened ghost is a white smear
       // that erases the pose it is supposed to repeat.
       drawSprite(c, f, { gx: gx - 14 * dir, gy, globalFrame, height: H, alpha: 0.18, tint: 'saturate(1.7) brightness(0.72)' });
     }
     drawSprite(c, f, { gx, gy, globalFrame, height: H, tint });
+    if (S.showFx && !S.technical) drawMotion(c, f, pal, globalFrame);
   } else {
   const sk = f.skeleton;
   const rigid = RIG_STATES[state] || !sk;
@@ -98,17 +114,17 @@ function drawSpriteBody(c, img, o) {
     c.globalAlpha = 0.85;
     c.strokeStyle = pal.accent;
     c.lineWidth = 2.5;
-    c.beginPath(); c.arc(gx + 10 * dir, gy - 108, 52, -1.5, 1.5); c.stroke();
+    c.beginPath(); c.arc(gx + 10 * dir, gy - 108, 52, -1.5 + (dir < 0 ? Math.PI : 0), 1.5 + (dir < 0 ? Math.PI : 0)); c.stroke();
     c.globalAlpha = 0.35;
     c.fillStyle = pal.light;
-    c.beginPath(); c.arc(gx + 10 * dir, gy - 108, 52, -1.5, 1.5); c.fill();
+    c.beginPath(); c.arc(gx + 10 * dir, gy - 108, 52, -1.5 + (dir < 0 ? Math.PI : 0), 1.5 + (dir < 0 ? Math.PI : 0)); c.fill();
     c.restore();
   }
   if (state === 'guard' || f.blockstun > 0) {
     c.save();
     c.strokeStyle = 'rgba(150,205,255,.55)';
     c.lineWidth = 2;
-    c.beginPath(); c.arc(gx + 16 * dir, gy - 88, 46, -1.1, 1.1); c.stroke();
+    c.beginPath(); c.arc(gx + 16 * dir, gy - 88, 46, -1.1 + (dir < 0 ? Math.PI : 0), 1.1 + (dir < 0 ? Math.PI : 0)); c.stroke();
     c.restore();
   }
   if (f.armorLeft > 0) {
@@ -146,6 +162,7 @@ function drawFighter(c, f, side, frame, match) {
   // would show as a coloured block behind the illustration, so use a thin
   // side-colour outline instead.
   const sprite = artImage(def.id);
+  if (!sprite) ctx.loadFighter(def.id);
   ensureRig(def.id);
   ensureSprites(def.id);
   c.save();
@@ -161,7 +178,7 @@ function drawFighter(c, f, side, frame, match) {
   }
   c.restore();
   if (sprite || ART.rigs[def.id] || spritesReady(def.id)) {
-    drawSpriteBody(c, sprite, { f, def, pal, dir, gx, gy, side, sideColor, handF, bulk });
+    drawSpriteBody(c, sprite, { f: f.state === 'knockdown' ? { ...f, contactFreeze: frame.hitstop } : f, def, pal, dir, gx, gy, side, sideColor, handF, bulk });
   } else {
   // Procedural fallback: used only while art loads or for an unknown id.
   // Back gear
@@ -254,11 +271,12 @@ function drawFighter(c, f, side, frame, match) {
   // Active-frame signature effect
   const m = S.moves[f.moveId];
   const active = m && (f.state === 'attack' || f.state === 'projectile') && f.moveFrame >= m.startup && f.moveFrame < m.startup + m.active;
-  if (active) {
+  if (active && S.showFx && !spritesReady(def.id)) {
     drawSignature(c, (def.signature && def.signature.shape) || 'shard', handF[0] + 20 * dir, handF[1], dir, pal, f.moveFrame - m.startup);
   }
 
   drawFrameGeometry(c, f, side);
+  if (!S.technical) return;
 
   c.textAlign = 'center';
   c.lineJoin = 'round';

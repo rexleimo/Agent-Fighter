@@ -54,8 +54,8 @@ export function createFx({ labelFor, colors = {} } = {}) {
       if (seen.size > 400) seen.clear();
       if (e.type === 'ko') impulses.push({ born: e.frame, amp: 9, life: 38 });
       else if (e.type === 'super_start') impulses.push({ born: e.frame, amp: 6, life: 24 });
-      else if (e.type === 'hit' && (e.combo || 0) >= COMBO_MIN) {
-        impulses.push({ born: e.frame, amp: 1.4 + Math.min(2.6, (e.damage || 0) / 45), life: 12 });
+      else if (e.type === 'hit') {
+        impulses.push({ born: e.frame, amp: (e.knockdown ? 3 : 0.8) + Math.min(4.2, (e.damage || 0) / 30), life: 12 });
       } else if (e.type === 'combo_end') {
         flash = { born: e.frame, count: e.count, damage: e.damage, chain: e.chain || [], by: e.by };
       }
@@ -207,14 +207,14 @@ export function createFx({ labelFor, colors = {} } = {}) {
     c.font = '700 14px ui-monospace, monospace';
     c.lineWidth = 4;
     c.strokeStyle = 'rgba(6,11,18,.85)';
-    const hitsX = align === 'left' ? numW + 10 : -numW - 10 - hitsW;
+    const hitsX = align === 'left' ? numW + 10 : -numW - 10;
     c.strokeText(hitsText, hitsX, -6);
     c.fillStyle = 'rgba(240,246,252,.92)';
     c.fillText(hitsText, hitsX, -6);
     c.font = '600 11px ui-monospace, monospace';
     c.lineWidth = 3;
     const dmg = (f.comboDamage || 0) + ' DMG';
-    const dmgX = align === 'left' ? 2 : -2 - c.measureText(dmg).width;
+    const dmgX = align === 'left' ? 2 : -2;
     c.strokeText(dmg, dmgX, 18);
     c.fillStyle = col;
     c.fillText(dmg, dmgX, 18);
@@ -230,7 +230,7 @@ export function createFx({ labelFor, colors = {} } = {}) {
     for (const s of ['a', 'b']) {
       if (frame[s]) drawCounter(c, s, frame[s], frame, match, w);
     }
-    if (!flash) return;
+    if (!flash || frame.superFlash > 0) return;
     const age = frame.frame - flash.born;
     if (age > FLICK_LIFE) {
       flash = null;
@@ -246,9 +246,9 @@ export function createFx({ labelFor, colors = {} } = {}) {
     c.lineWidth = 5;
     c.strokeStyle = 'rgba(6,11,18,.9)';
     const title = 'COMBO ' + flash.count + ' · ' + (flash.damage || 0) + ' DMG';
-    c.strokeText(title, w / 2, 74);
+    c.strokeText(title, w / 2, 156);
     c.fillStyle = comboColor(flash.count || 0);
-    c.fillText(title, w / 2, 74);
+    c.fillText(title, w / 2, 156);
     c.restore();
   }
 

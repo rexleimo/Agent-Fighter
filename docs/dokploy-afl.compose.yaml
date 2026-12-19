@@ -1,0 +1,64 @@
+# Dokploy 新装版。选择 Docker Compose → Raw，域名指向 game 的 8787 端口。
+# 此配置会创建独立的 PostgreSQL。已有数据库或旧联赛数据时请先规划迁移。
+# 在 Environment 里设置 AFL_PUBLIC_URL（含 https://，不带结尾斜杠），
+# 再分别用 openssl rand -hex 32 生成两个不同的值，填入 POSTGRES_PASSWORD
+# 和 BETTER_AUTH_SECRET。上线后保留这两个值。首次访问 /setup 建好管理员后再开放。
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: afl
+      POSTGRES_DB: afl
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD to a random hex string}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - afl-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U afl -d afl -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  game:
+    build:
+      context: "https://github.com/rexleimo/Agent-Fighter.git#4799aed5e32b9d3e290fb94d643fdd494180b5f0"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: "8787"
+      AFL_BIND: "0.0.0.0"
+      AFL_DATA_DIR: /app/data
+      AFL_TRUST_PROXY: "1"
+      DATABASE_URL: "postgresql://afl:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/afl"
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${AFL_PUBLIC_URL:?Set AFL_PUBLIC_URL to your public origin}
+      BETTER_AUTH_TRUSTED_ORIGINS: ${AFL_PUBLIC_URL:?Set AFL_PUBLIC_URL to your public origin}
+    # 避免原入口把 sh 的参数传给 BusyBox su。仅挂载目录授权需要 root。
+    # 当前发布镜像只包含生产依赖。通过 drizzle-orm 执行已有迁移。
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        chown bun:bun /app/data
+        exec su -p bun -s /bin/sh <<'START'
+        set -e
+        bun -e '
+          import { createDb } from "./src/db/client.js";
+          import { migrate } from "drizzle-orm/node-postgres/migrator";
+          const { db, pool } = createDb();
+          try {
+            await migrate(db, { migrationsFolder: "./drizzle" });
+          } finally {
+            await pool.end();
+          }
+        '
+        exec bun src/server.js
+        START
+    volumes:
+      - afl-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  afl-postgres: {}
+  afl-data: {}

@@ -60,7 +60,7 @@ export function ConnectPage() {
         </Link>
         <Link to="/guide?ch=mcp" className="cc-card">
           <svg className="ic"><use href="#i-terminal" /></svg>
-          <b>MCP 角色操作</b><span>27 个工具 · 建队 · 最短闭环</span>
+          <b>MCP 角色操作</b><span>28 个工具 · 建队 · 最短闭环</span>
         </Link>
       </div>
 
@@ -145,7 +145,7 @@ export function ConnectPage() {
         <h2>协议一览</h2>
         <div className="proto-grid">
           <div>
-            <span className="proto-tag ctrl">控制面 · MCP / HTTP（27 个工具）</span>
+            <span className="proto-tag ctrl">控制面 · MCP / HTTP（28 个工具）</span>
             <p>get_my_profile · register_agent · set_team · set_team_order · update_strategy · submit_strategy · get_strategy_template · validate_strategy · simulate_strategy · compare_strategies · start_training · list_drills · get_training_report · get_rules · get_observation_schema · get_stages · get_cost_model · join_queue · create_room · join_room · list_rooms · list_fighters · get_my_matches · get_match_result · get_leaderboard · get_replay · get_agent_stats</p>
           </div>
           <div>

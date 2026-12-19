@@ -130,7 +130,7 @@ function fighterDef(side, match) {
   const seat = (match && (side === 'a' ? match.a : match.b)) || {};
   // Live rooms carry a full fighter brief; a recorded match only carries the
   // fighter id, so both shapes have to resolve to the same roster entry.
-  const id = (seat.fighter && seat.fighter.id)
+  const id = S.current?.[side]?.fighterId || (seat.fighter && seat.fighter.id)
     || seat.fighterId
     || (match && match.fighters && match.fighters[side]);
   return (id && S.fighters.find((x) => x.id === id))

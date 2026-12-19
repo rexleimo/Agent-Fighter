@@ -14,6 +14,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectFrame } from '../web/sprite.js';
 import { OFF_MODEL_ART } from './sprites/sheets.mjs';
+import { GROUND } from '../frontend/src/game/stage/shared.js';
+import { camera } from '../frontend/src/game/stage/depth.js';
 import { MOVES, CONFIG } from '../src/rules.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -155,9 +157,9 @@ for (const entry of index.fighters) {
 // fighter is drawn off the top of the canvas, which is the 错位 the reports are
 // about. Read the extents from the shipped frames, not from a nominal square.
 {
-  const appSrc = fs.readFileSync(path.join(root, 'frontend/src/game/stage.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(root, 'frontend/src/game/stage/body.js'), 'utf8');
   const html = fs.readFileSync(path.join(root, 'frontend/src/components/live/StageCanvas.tsx'), 'utf8');
-  const ground = Number(appSrc.match(/const GROUND = (\d+);/)[1]);
+  const ground = GROUND;
   const spriteH = Number(appSrc.match(/const H = (\d+);/)[1]);
   const stageH = Number(html.match(/height=\{(\d+)\}/)[1]);
   let rise = 0, drop = 0;
@@ -169,7 +171,8 @@ for (const entry of index.fighters) {
       drop = Math.max(drop, (r.oy + r.h - anim.anchor[1]) * k);
     }
   }
-  const top = ground - CONFIG.AIR_CEILING - rise;
+  const view = camera({ a: { x: 380, y: -CONFIG.AIR_CEILING }, b: { x: 580, y: 0 } });
+  const top = (ground - CONFIG.AIR_CEILING - rise) * view.scale + view.y;
   const bottom = ground + drop;
   check('舞台留白容得下最高空中画格（精灵图不会被画出上下沿）',
     top >= 0 && bottom <= stageH,

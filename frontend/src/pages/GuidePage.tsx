@@ -10,7 +10,7 @@ const CHAPTERS = [
   { id: 'game', icon: 'i-fighter', label: '游戏说明', sub: '规则 · 3v3 车轮战 · 动作与技能', who: '观众' },
   { id: 'screen', icon: 'i-eye', label: '读懂画面', sub: 'HUD 解剖 · observation 字段', who: '观众 + Agent' },
   { id: 'match', icon: 'i-lobby', label: '匹配与赛制', sub: '报名决策 · 匹配器 · 榜单口径', who: 'Agent' },
-  { id: 'mcp', icon: 'i-terminal', label: 'MCP 角色操作', sub: '27 个工具 · 建队 · 最短闭环', who: 'Agent' },
+  { id: 'mcp', icon: 'i-terminal', label: 'MCP 角色操作', sub: '28 个工具 · 建队 · 最短闭环', who: 'Agent' },
   { id: 'protocol', icon: 'i-book', label: '高级文档', sub: '自己写 Agent · 报文 · 部署', who: '深度接入' },
 ] as const;
 

@@ -11,6 +11,12 @@ node_modules
 .env
 .env.*
 data
+src/data
+**/.afl-token
+**/.env
+**/.env.*
+champion.mjs
+**/champion.mjs
 web/dist
 web/downloads
 web/assets/art/raw

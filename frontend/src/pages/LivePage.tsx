@@ -6,6 +6,7 @@ import { useAppState } from '../hooks/useAppState';
 import { useSpectator } from '../hooks/useSpectator';
 import { StageCanvas, type ToolState } from '../components/live/StageCanvas';
 import { BroadcastHud } from '../components/live/BroadcastHud';
+import { ChallengeRail } from '../components/live/ChallengeRail';
 import { BroadcastStatus } from '../components/live/BroadcastStatus';
 import { isEnabled as soundEnabled, play as playSound, setEnabled as setSoundEnabled } from '@web/audio.js';
 import type { Fighter, StageRegistry } from '../lib/types';
@@ -48,7 +49,7 @@ function DecisionFeed({ decisions }: { decisions: any[] }) {
       <div className="panel-head"><h2>决策事件流</h2><span className="panel-note">每 100ms 一拍 · Agent 看到什么、为什么出这招</span></div>
       <div className="event-list">
         {decisions.length === 0 && <div className="empty">等待下一拍…</div>}
-        {decisions.map((d, index) => (
+        {decisions.slice().reverse().map((d, index) => (
           <div className="ev" key={`${d.tick}-${d.side}-${index}`}>
             <span className="ev-tick">{String(d.tick).padStart(3, '0')}</span>
             <span className={`ev-side ${d.side}`}>{d.side === 'a' ? 'A' : 'B'}</span>
@@ -81,7 +82,7 @@ function CombatFeed({ combat, budget }: { combat: any[]; budget: any }) {
       <div className="panel-head"><h2>战斗日志</h2><span className="panel-note">命中 / 防御 / 判定 / 判负</span></div>
       <div className="event-list compact">
         {visible.length === 0 && <div className="empty">等待交火…</div>}
-        {visible.map((e, index) => (
+        {visible.slice().reverse().map((e, index) => (
           <div className={`ev ${e.type === 'hit' ? 'ev-hit' : e.type === 'block' ? 'ev-block' : e.type === 'ko' ? 'ev-ko' : ''}`} key={`${e.tick}-${index}`}>
             <span className="ev-tick">{String(e.tick).padStart(3, '0')}</span>
             <div className="ev-body">
@@ -131,9 +132,12 @@ function Toolbar({ tools, setTools }: { tools: ToolState; setTools: (next: ToolS
   return (
     <div className="stage-tools">
       {items.map(([key, label, active, action]) => (
-        <button key={key} className={`tool-btn${active ? ' active' : ''}`} type="button" onClick={action}>{label}</button>
+        <button key={key} className={`tool-btn${active ? ' active' : ''}`} type="button" aria-pressed={active} onClick={action}>{label}</button>
       ))}
-      <span className="tool-note">默认广播视图 · 技术视角可看判定框 / 骨架 · 观战端只读</span>
+      <button type="button" className="tool-btn expand-stage" onClick={e => {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void e.currentTarget.closest('.stage-shell')?.requestFullscreen?.();
+      }}>全屏观战</button>
     </div>
   );
 }
@@ -180,6 +184,7 @@ export function LivePage() {
     <>
       {/* One phase-aware status rail replaces the three stacked strips. */}
       <BroadcastStatus state={state} />
+      <div className="arena-grid">
       <div className="stage-shell">
         <StageCanvas
           frameQueue={frameQueue}
@@ -202,6 +207,8 @@ export function LivePage() {
           </span>
         </div>
         <Toolbar tools={tools} setTools={setTools} />
+      </div>
+      <ChallengeRail fighters={fighters} />
       </div>
       <div className="live-lower">
         <DecisionFeed decisions={state.decisions} />

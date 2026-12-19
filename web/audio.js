@@ -193,7 +193,7 @@ function synthHit(ctx, at, weight, rise, combo) {
   body(ctx, 'triangle', 280 * rise, 105, at, 0.055, 0.075 * weight, bus);
   burst(ctx, at, 0.05, 0.055 * weight, 900 * rise, 260, 1.5 + (1.45 - weight), bus);
   if (weight > 1.05) body(ctx, 'sine', 96, 40, at + 0.016, 0.1, 0.06 * weight, bus);
-  if (combo >= 2) body(ctx, 'square', 1040 * rise, 780 * rise, at + 0.006, 0.02, bus);
+  if (combo >= 2) body(ctx, 'square', 1040 * rise, 780 * rise, at + 0.006, 0.045, 0.018, bus);
 }
 
 /** Play one semantic cue. `event` is the full server event when available. */
@@ -206,16 +206,23 @@ export function play(kind, event = null) {
     case 'hit': {
       const damage = Number(event?.damage) || 60;
       const combo = Math.max(1, Number(event?.combo) || 1);
-      const weight = Math.min(1.45, Math.max(0.5, damage / 110));
+      const finisher = event?.knockdown || ['super', 'ex', 'dp', 'throw'].includes(event?.move);
+      const weight = Math.min(1.55, Math.max(finisher ? 1.2 : 0.58, damage / 99));
       const rise = Math.pow(2, Math.min(combo - 1, 12) / 12); // semitone per combo hit
-      const tier = damage < 60 ? 'light' : damage < 110 ? 'medium' : 'heavy';
+      const tier = finisher ? 'heavy' : damage < 60 ? 'light' : damage < 110 ? 'medium' : 'heavy';
       const peak = Math.min(0.9, 0.5 + 0.22 * weight);
       // Skip each sample's lead-in so its impact peak lands on the visual frame.
       const leadIn = tier === 'heavy' ? 0.028 : 0.018;
       // Sample first; a faint sub thump adds chest weight under the foley.
-      const ok = sample(tier, at, rise, peak, 0.11 + 0.05 * weight, leadIn);
-      if (ok && ctx.createOscillator) body(ctx, 'sine', 120, 48, at, 0.07, 0.06 * weight, drive);
-      if (!ok) synthHit(ctx, at, weight, rise, combo);
+      const rate = (finisher ? 0.83 : 1) * Math.min(1.28, rise);
+      sample(tier, at, rate, peak, 0.09 + 0.08 * weight, leadIn);
+      // The click, low body and delayed debris have independent envelopes.
+      // Keep the same transient timing while the sample bank warms up.
+      synthHit(ctx, at, weight, rise, combo);
+      if (finisher || weight > 1.08) {
+        body(ctx, 'sine', 80, 34, at + 0.022, 0.28, 0.16, drive);
+        burst(ctx, at + 0.034, 0.23, 0.14, 5400, 500, 0.65, drive);
+      }
       break;
     }
     case 'block':
@@ -238,7 +245,8 @@ export function play(kind, event = null) {
       }
       break;
     case 'ko':
-      if (!sample('heavy', at, 0.82, 0.85)) {
+      sample('heavy', at, 0.74, 0.8, 0.35);
+      {
         body(ctx, 'sine', 130, 32, at, 0.95, 0.16, drive);
         burst(ctx, at, 0.55, 0.1, 800, 110, 0.9, drive);
       }
@@ -246,7 +254,13 @@ export function play(kind, event = null) {
     case 'move_start': {
       const move = event?.move;
       if (['lp', 'mp', 'hp', 'lk', 'mk', 'hk'].includes(move)) {
-        burst(ctx, at, 0.045, 0.013, 2200 + Math.random() * 900, 700, 0.7);
+        const heavy = move[0] === 'h';
+        burst(ctx, at, heavy ? 0.14 : 0.08, heavy ? 0.11 : 0.06, 3500, 480, 0.75, drive);
+      } else if (['fireball', 'dp', 'special', 'ex'].includes(move)) {
+        body(ctx, 'triangle', 98, move === 'ex' ? 640 : 340, at, 0.19, 0.078, drive);
+        burst(ctx, at + 0.045, 0.23, 0.19, 600, 4800, 0.9, drive);
+      } else if (move === 'dash') {
+        burst(ctx, at, 0.115, 0.055, 1800, 210, 0.75, drive);
       }
       break;
     }
@@ -255,7 +269,9 @@ export function play(kind, event = null) {
       body(ctx, 'sine', 540, 190, at, 0.12, 0.02);
       break;
     case 'super_start':
-      body(ctx, 'sawtooth', 180, 760, at, 0.45, 0.05, drive);
+      body(ctx, 'sine', 162, 38, at, 0.32, 0.2, drive);
+      body(ctx, 'triangle', 196, 784, at, 0.32, 0.07, drive);
+      body(ctx, 'triangle', 294, 1176, at + 0.05, 0.27, 0.036, drive);
       body(ctx, 'sine', 90, 380, at + 0.05, 0.4, 0.05, drive);
       burst(ctx, at, 0.4, 0.02, 400, 2400, 0.8, drive);
       break;

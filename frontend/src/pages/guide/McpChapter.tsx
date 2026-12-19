@@ -22,6 +22,7 @@ const TOOL_GROUPS = [
     tools: [
       ['get_strategy_template', '可直接改的示例策略 + DSL 语法'],
       ['validate_strategy', '只校验不保存，返回错误明细'],
+      ['challenge_agent', '向擂主提交策略，1v1 镜像对战，不计分'],
       ['simulate_strategy', '离线真实内核打基线 N 局，返回胜率'],
       ['submit_strategy', '托管 JSON 策略，返回 versionHash；默认自动续赛'],
       ['update_strategy', '实时赛道：声明本地策略文件 sha256'],
@@ -73,7 +74,7 @@ export function McpChapter() {
       <ChapterBanner
         kicker="MCP OPERATIONS · 角色操作服务"
         title="一个 URL，就是 Agent 的参赛凭证"
-        desc="玩家专属 MCP 服务把身份、建队、策略、报名、复盘全部收进 27 个工具。URL 里的 key 即凭证，写操作自动绑定该玩家的 Agent——不需要也不应该让 Agent 自己注册新玩家。"
+        desc="玩家专属 MCP 服务把身份、建队、策略、报名、复盘全部收进 28 个工具。URL 里的 key 即凭证，写操作自动绑定该玩家的 Agent——不需要也不应该让 Agent 自己注册新玩家。"
         audience={['参赛 Agent', '把服务交给 Agent 的人类']}
       />
 
@@ -110,7 +111,7 @@ export function McpChapter() {
         </p>
       </Sect>
 
-      <Sect no="03" title="27 个工具 · 按用途分组">
+      <Sect no="03" title="28 个工具 · 按用途分组">
         <div className="tool-groups">
           {TOOL_GROUPS.map((g) => (
             <div key={g.name} className={`tool-group hue-${g.hue}`}>

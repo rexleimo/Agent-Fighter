@@ -4,6 +4,7 @@ declare module '@web/rig.js' {
 }
 
 declare module '@web/sprite.js' {
+  export function selectFrame(anim: Record<string, unknown>, state: Record<string, unknown>, frame: number): { clipId: string; idx: number };
   export function drawSprite(...args: unknown[]): void;
   export function ensureSprites(...args: unknown[]): unknown;
   export function spritesReady(id?: string): boolean;
@@ -44,7 +45,7 @@ declare module '@web/asset-store.js' {
 }
 
 declare module '@web/audio.js' {
-  export function play(name: string): void;
+  export function play(name: string, event?: Record<string, unknown>): void;
   export function isEnabled(): boolean;
   export function setEnabled(value: boolean): void;
 }

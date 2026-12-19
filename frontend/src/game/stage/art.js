@@ -4,6 +4,7 @@
  */
 import { loadFighterArt, loadStageArt, preloadFighters } from '@web/asset-store.js';
 import { ART, GROUND } from './shared.js';
+import { paintDepth } from './depth.js';
 
 export function installArt(ctx) {
   const { S } = ctx;
@@ -65,8 +66,8 @@ function loadFighter(id) {
 }
 
 function matchFighterIds(match) {
-  return [match && match.a, match && match.b]
-    .map((side) => side && side.fighter && side.fighter.id)
+  return ['a', 'b']
+    .map((side) => match?.[side]?.fighter?.id || match?.[side]?.fighterId || match?.fighters?.[side])
     .filter(Boolean);
 }
 
@@ -103,7 +104,7 @@ const WEATHER = {
  * a stage may never do.
  */
 function drawStageLayers(c, w, h, stage, seed, tick) {
-  if (!stage || !stage.layers) return;
+  if (!stage || !stage.layers || S.reducedMotion) return;
   const L = stage.layers;
   const t = Number.isFinite(tick) ? tick : 0;
   const s = Number.isFinite(seed) ? seed >>> 0 : 0;
@@ -137,12 +138,12 @@ function drawStageLayers(c, w, h, stage, seed, tick) {
     c.fillRect(0, 0, w, h);
   }
   // Light flicker, and for storm stages a periodic lightning sweep.
-  if (L.flicker) {
+  if (S.showFx && L.flicker) {
     const n = hash3(s, 7, Math.floor(t / 6));
     c.fillStyle = 'rgba(255,255,255,' + (n * L.flicker * 0.05).toFixed(4) + ')';
     c.fillRect(0, 0, w, h);
   }
-  if (L.ambient === 'storm' && hash3(s, 11, Math.floor(t / 34)) > 0.82) {
+  if (S.showFx && L.ambient === 'storm' && hash3(s, 11, Math.floor(t / 34)) > 0.82) {
     c.fillStyle = 'rgba(210,190,255,.16)';
     c.fillRect(0, 0, w, h * 0.62);
   }
@@ -156,10 +157,8 @@ function drawStageArt(c, w, h, stageId) {
     c.fillStyle = '#0b121a';
     c.fillRect(0, 0, w, h);
     return false;
-  }  const scale = w / img.naturalWidth;
-  const dh = img.naturalHeight * scale;
-  const dy = GROUND - dh * 0.70; // align the painted floor with the hitbox ground
-  c.drawImage(img, 0, dy, w, dh);
+  }
+  paintDepth(c, img, w, h, S.current, S.stageRegistry?.[stageId], S.showFx && !S.technical && !S.reducedMotion);
   const veil = c.createLinearGradient(0, 0, 0, h);
   veil.addColorStop(0, 'rgba(6,11,18,.50)');
   veil.addColorStop(0.42, 'rgba(6,11,18,.08)');
