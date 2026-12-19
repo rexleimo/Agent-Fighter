@@ -13,6 +13,8 @@ v0.12.0 起内置生产加固层（`src/security.js`）与部署打包（`Docker
 
 ## 1. 快速开始（Docker Compose，两条路径）
 
+使用 Dokploy 时请参阅[独立 PostgreSQL + 游戏 Application 部署指南](RELEASE-DOKPLOY.md)。可直接拉取 `main`，使用默认 Dockerfile 启动。
+
 ### 路径 A：用你自己的 Postgres（推荐，云数据库/已有实例）
 
 只需两个值：一个连接 URL（含库凭据）+ 一个签名密钥：
@@ -37,7 +39,7 @@ export BETTER_AUTH_TRUSTED_ORIGINS="https://league.example.com"
 docker compose -f docker-compose.yml -f docker-compose.bundled-db.yml up -d --build
 ```
 
-两条路径都会先跑 `bun run db:migrate` 再启动；`/app/data`（`league.json` + 回放）
+两条路径都由 Docker 入口以非 root 用户运行 `bun src/db/migrate.js`，成功后再启动游戏。`/app/data`（`league.json` + 回放）
 与数据库各自持久化。应用以**非 root** 用户运行，内置 `HEALTHCHECK` 轮询 `/healthz`。
 
 ### 密钥 vs 公开配置（别混淆）

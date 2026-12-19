@@ -12,7 +12,7 @@ RUN pnpm build:web
 # ---- runtime: Bun ----------------------------------------------------------
 FROM oven/bun:1.4-alpine AS runtime
 WORKDIR /app
-ENV NODE_ENV=production
+ENV NODE_ENV=production AFL_DATA_DIR=/app/data AFL_BIND=0.0.0.0
 # Deps were installed by pnpm (pure-JS, no native modules); Bun runs them as-is.
 COPY --from=build /app/node_modules ./node_modules
 COPY package.json ./
@@ -28,7 +28,7 @@ COPY drizzle.config.js ./
 # oven/bun ships an unprivileged `bun` user; /app/data is the persistence mount.
 # The entrypoint starts as root only to fix volume ownership, then drops to bun
 # (bind mounts and some volume backends do not inherit image ownership).
-RUN mkdir -p /app/data && chown -R bun:bun /app
+RUN mkdir -p /app/data && chown bun:bun /app/data
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 EXPOSE 8787

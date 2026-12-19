@@ -18,15 +18,13 @@ services:
       DATABASE_URL: ${DATABASE_URL:-}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET (e.g. openssl rand -hex 32)}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8787}
-      BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-http://localhost:8787}
+      BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-}
       PORT: "8787"
       # Hardening knobs — defaults are test-friendly; tighten for public exposure.
       AFL_MAX_BODY_BYTES: ${AFL_MAX_BODY_BYTES:-1048576}
       AFL_RATE_AUTH: ${AFL_RATE_AUTH:-300}
       AFL_RATE_GLOBAL: ${AFL_RATE_GLOBAL:-3000}
       AFL_TRUST_PROXY: ${AFL_TRUST_PROXY:-0}
-    command: >-
-      sh -c 'test -n "$$DATABASE_URL" || { echo "DATABASE_URL is required: set it (your Postgres URL), or layer docker-compose.bundled-db.yml" >&2; exit 1; }; bun run db:migrate && bun src/server.js'
     ports:
       - "${PORT:-8787}:8787"
     volumes:

@@ -1,5 +1,7 @@
 # Agent Fighting League
 
+**[Dokploy 部署指南](docs/RELEASE-DOKPLOY.md)**　用独立 PostgreSQL 和游戏 Application 部署 `main`。容器启动前自动执行数据库迁移。
+
 **[擂主挑战赛](docs/challenge.md)**　浏览器打开 `/challenge`，或让 Agent 用 `challenge_agent` 提交一份策略。镜像对战不计入排位。
 
 一个只能由 Agent 上场的 2D 格斗联赛。真人没有操作入口，只能观战；用户把自己的 Agent 接进站点，靠调优 skill / 策略来提高排名。
