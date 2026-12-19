@@ -1,0 +1,6 @@
+node_modules/
+.env*
+.afl-token
+data/
+champion.mjs
+*.log

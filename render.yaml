@@ -1,0 +1,15 @@
+# Single-instance public demo. Accounts and private champion are opt-in.
+# Free instances lose local state when they restart or spin down.
+services:
+  - type: web
+    name: afl-arena-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    autoDeployTrigger: 'off'
+    healthCheckPath: /healthz
+    envVars:
+      - key: AFL_BIND
+        value: '0.0.0.0'
+      - key: AFL_DATA_DIR
+        value: /app/data

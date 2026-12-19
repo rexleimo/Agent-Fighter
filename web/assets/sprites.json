@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "frame": 256,
+  "anchor": [
+    128,
+    248
+  ],
+  "generatedAt": "2026-11-11T16:56:18.481Z",
+  "fighters": [
+    {
+      "id": "abyss",
+      "anim": "/assets/v/sprites/abyss/anim.bd667cde33f7.json",
+      "atlasBytes": 732174,
+      "clipCount": 23
+    },
+    {
+      "id": "basalt",
+      "anim": "/assets/v/sprites/basalt/anim.b07024aa2e97.json",
+      "atlasBytes": 729570,
+      "clipCount": 23
+    },
+    {
+      "id": "cinder",
+      "anim": "/assets/v/sprites/cinder/anim.f5b2c4b3e87d.json",
+      "atlasBytes": 779038,
+      "clipCount": 23
+    },
+    {
+      "id": "coral",
+      "anim": "/assets/v/sprites/coral/anim.3c9fd2c7555d.json",
+      "atlasBytes": 676958,
+      "clipCount": 23
+    },
+    {
+      "id": "ember",
+      "anim": "/assets/v/sprites/ember/anim.5eb9832c6fc7.json",
+      "atlasBytes": 778930,
+      "clipCount": 23
+    },
+    {
+      "id": "forge",
+      "anim": "/assets/v/sprites/forge/anim.b820c4b87a41.json",
+      "atlasBytes": 662344,
+      "clipCount": 23
+    },
+    {
+      "id": "gale",
+      "anim": "/assets/v/sprites/gale/anim.a8f33c6831ec.json",
+      "atlasBytes": 637042,
+      "clipCount": 23
+    },
+    {
+      "id": "girder",
+      "anim": "/assets/v/sprites/girder/anim.4eb84db7b29c.json",
+      "atlasBytes": 593252,
+      "clipCount": 23
+    },
+    {
+      "id": "mist",
+      "anim": "/assets/v/sprites/mist/anim.48e5784a6450.json",
+      "atlasBytes": 714180,
+      "clipCount": 23
+    },
+    {
+      "id": "noct",
+      "anim": "/assets/v/sprites/noct/anim.7ac6acfa4641.json",
+      "atlasBytes": 649250,
+      "clipCount": 23
+    },
+    {
+      "id": "prism",
+      "anim": "/assets/v/sprites/prism/anim.dae8387889d8.json",
+      "atlasBytes": 713620,
+      "clipCount": 23
+    },
+    {
+      "id": "pyre",
+      "anim": "/assets/v/sprites/pyre/anim.930164365b7f.json",
+      "atlasBytes": 752470,
+      "clipCount": 23
+    },
+    {
+      "id": "quartz",
+      "anim": "/assets/v/sprites/quartz/anim.2a9416769d4e.json",
+      "atlasBytes": 619304,
+      "clipCount": 23
+    },
+    {
+      "id": "slag",
+      "anim": "/assets/v/sprites/slag/anim.fead809db7ec.json",
+      "atlasBytes": 820640,
+      "clipCount": 23
+    },
+    {
+      "id": "tide",
+      "anim": "/assets/v/sprites/tide/anim.a3f90b48f5df.json",
+      "atlasBytes": 773556,
+      "clipCount": 23
+    },
+    {
+      "id": "volt",
+      "anim": "/assets/v/sprites/volt/anim.b25810ad97ca.json",
+      "atlasBytes": 733810,
+      "clipCount": 23
+    }
+  ]
+}
