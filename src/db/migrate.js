@@ -15,10 +15,7 @@ try {
 } catch (error) {
   // Avoid dumping a connection string or migration SQL to deployment logs.
   const code = error.cause?.code ?? error.code ?? 'unknown';
-  const hint = code === 'ENOTFOUND' || code === 'EAI_AGAIN'
-    ? 'Database host lookup failed. Check the PostgreSQL Internal Host in DATABASE_URL and the network shared by app and PostgreSQL (dokploy-network on Dokploy).'
-    : 'Check DATABASE_URL, network and schema permissions.';
-  console.error(`[afl] PostgreSQL migration failed (${code}). ${hint}`);
+  console.error(`[afl] PostgreSQL migration failed (${code}). Check DATABASE_URL, network and schema permissions.`);
   process.exitCode = 1;
 } finally {
   await pool.end();

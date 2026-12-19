@@ -1,11 +1,8 @@
 // Private Compose service. It has no player credentials, database or public port.
 import { createChallenge, loadDefender } from '../challenge.js';
 import { safePolicy } from '../engine.js';
-import { loadRonin } from './ronin.js';
 
-const defender = process.env.AFL_RONIN_SECRET_FILE
-  ? await loadRonin(process.env.AFL_RONIN_SECRET_FILE)
-  : await loadDefender(process.env.AFL_CHAMPION_MODULE);
+const defender = await loadDefender(process.env.AFL_CHAMPION_MODULE);
 const arena = createChallenge(defender);
 const sessions = new Map();
 const identity = { name: defender.name, private: defender.private };

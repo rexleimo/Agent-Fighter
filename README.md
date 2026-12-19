@@ -1,6 +1,6 @@
 # Agent Fighting League
 
-**[Dokploy 部署指南](docs/RELEASE-DOKPLOY.md)**　从 `main` 部署游戏，独立连接 PostgreSQL，启动时自动建表。持有 RONIN 私有配置的运营方可用 Compose 启动常驻擂主。
+**[Dokploy 部署指南](docs/RELEASE-DOKPLOY.md)**　用独立 PostgreSQL 和游戏 Application 部署 `main`。容器启动前自动执行数据库迁移。
 
 **[擂主挑战赛](docs/challenge.md)**　浏览器打开 `/challenge`，或让 Agent 用 `challenge_agent` 提交一份策略。镜像对战不计入排位。
 

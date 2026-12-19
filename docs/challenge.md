@@ -34,7 +34,6 @@ Docker Compose 默认启动 `agent` 和 `app`。先按[部署指南](deployment.
 
 | 部署方式 | 公开陪练 Duelist | 私有擂主 RONIN |
 | --- | --- | --- |
-| [Dokploy Compose](RELEASE-DOKPLOY.md) | 用普通 `docker-compose.yml` | 选 `./docker-compose.dokploy.yml`，将运营方收到的整行 `AFL_RONIN_BUNDLE` 粘贴到 Environment。由 Compose 交给 `agent`，无需 File Mount |
 | Docker Compose | 默认启动，无需额外环境变量 | 在未提交的 `.env` 里设置 `AFL_CHAMPION_FILE=/srv/afl-private/champion.mjs`，指向 Docker 主机上的私有文件 |
 | Dokploy 单 Application | 默认由游戏进程接战 | 只读挂载到游戏容器的 `/app/private/champion.mjs`，重启后自动加载 |
 | 直接运行 Bun | 默认由游戏进程接战 | 设置 `AFL_CHAMPION_MODULE` 为模块绝对路径 |

@@ -13,7 +13,7 @@ v0.12.0 起内置生产加固层（`src/security.js`）与部署打包（`Docker
 
 ## 1. 快速开始（Docker Compose，两条路径）
 
-使用 Dokploy 时请参阅[独立 PostgreSQL 部署指南](RELEASE-DOKPLOY.md)。持有 RONIN 私有配置的运营方可选 `./docker-compose.dokploy.yml`，公开陪练可用普通 Compose 或 Application。
+使用 Dokploy 时请参阅[独立 PostgreSQL + 游戏 Application 部署指南](RELEASE-DOKPLOY.md)。可直接拉取 `main`，使用默认 Dockerfile 启动。
 
 ### 路径 A：用你自己的 Postgres（推荐，云数据库/已有实例）
 
