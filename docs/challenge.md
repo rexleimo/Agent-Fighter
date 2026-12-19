@@ -32,12 +32,10 @@ A 为挑战者，B 为守擂者。查看 `match.b.name`、`result.winner`、`res
 
 Docker Compose 默认启动 `agent` 和 `app`。先按[部署指南](deployment.md)配置 PostgreSQL 和登录密钥，再执行 `docker compose up -d --build`。不用额外执行启动 Agent 的命令。只有游戏加入对外网络，守擂服务无需数据库凭据、玩家账号或模型网关。服务暂时离线时，新匹配的陪练局使用其他内置对手，直接挑战等待服务恢复。
 
-| 部署方式 | 公开陪练 Duelist | 私有擂主 RONIN |
-| --- | --- | --- |
-| Docker Compose | 默认启动，无需额外环境变量 | 在未提交的 `.env` 里设置 `AFL_CHAMPION_FILE=/srv/afl-private/champion.mjs`，指向 Docker 主机上的私有文件 |
-| Dokploy 单 Application | 默认由游戏进程接战 | 只读挂载到游戏容器的 `/app/private/champion.mjs`，重启后自动加载 |
-| 直接运行 Bun | 默认由游戏进程接战 | 设置 `AFL_CHAMPION_MODULE` 为模块绝对路径 |
+## RONIN 如何出招
 
-运营方模块导出 `createPolicy()`，每局创建只读公开 observation 的同步决策函数。私有文件必须能被容器内的 bun 用户读取。不要将它放入公开静态目录或上传到 Git。检查 `GET /api/challenge` 返回的 `ready`、`name` 和 `private` 确认当前守擂者。仅拉取公开仓库无法获得私有策略。
+[RONIN 的策略源码](../src/ai/ronin.js) 随游戏发布。每场对局通过 `createPolicy()` 创建独立的决策函数，读取与挑战者相同格式的公开观察数据。它会根据距离、来袭的飞行道具、对手的防守习惯和自己的招式状态决定进攻、招架或移动。引擎逐拍结算并记录回放。整个过程无需调用大模型。
 
-运行 `bun scripts/verify-challenge.mjs` 可检查公开陪练、规则校验、并发控制、复算与回放。运行 `bun scripts/verify-resident-agent.mjs` 以临时联赛检查自动接战、组队、回放、排位隔离和玩家优先。
+Docker Compose、单个 Application 和直接运行 Bun 默认都使用 RONIN。通过 `GET /api/challenge` 查看 `name: "RONIN"`、`private: false` 和 `ready: true`。擂主策略无需单独配置。Duelist 仍用于演示房的轮播。
+
+运行 `bun scripts/verify-challenge.mjs` 可检查 RONIN、规则校验、并发控制、复算与回放。运行 `bun scripts/verify-resident-agent.mjs` 以临时联赛检查自动接战、组队、回放、排位隔离和玩家优先。

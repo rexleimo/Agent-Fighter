@@ -39,7 +39,8 @@ async function verify(target) {
   assert.equal(state.fighters.length, 16);
   console.log('Client', entry, state.rooms.length, 'rooms', state.fighters.length, 'fighters');
   const arena = await get('/api/challenge');
-  assert.equal(arena.name, 'Duelist');
+  assert.equal(arena.name, 'RONIN');
+  assert.equal(arena.private, false);
   const args = { strategy: arena.templates.balanced, fighterId: 'quartz' };
   const duel = await get('/api/challenge', args);
   assert.equal(duel.ticks.at(-1).frames.at(-1).over, true);

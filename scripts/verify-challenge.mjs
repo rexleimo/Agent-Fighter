@@ -28,7 +28,10 @@ for (const side of ['a', 'b']) {
   shot.y = -450;
   assert.equal(eta(), null);
 }
-const arena = createChallenge(await loadDefender());
+const defender = loadDefender();
+assert.equal(defender.name, 'RONIN');
+assert.notEqual(defender.create(), defender.create(), 'each match gets its own RONIN memory');
+const arena = createChallenge(defender);
 const input = { strategy: strategyTemplate() };
 assert.equal(arena.info.private, false);
 assert.equal(MCP_TOOLS.filter((t) => t.name === 'challenge_agent').length, 1);
@@ -41,6 +44,7 @@ assert.equal(parseReplay('').stage, null);
 const pending = arena.fight(input);
 await assert.rejects(arena.fight(input), /擂台/);
 const first = await pending;
+assert.equal(first.match.b.name, 'RONIN');
 const { ticks, ...summary } = await arena.fight(input, true);
 assert.deepEqual(first, summary);
 assert.equal(summary.ranked, false);

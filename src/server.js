@@ -45,7 +45,7 @@ const handleAuth = auth ? toNodeHandler(auth) : null;
 if (auth) {
   if (await needsSetup({ players })) console.log('[afl] no admin yet: open /setup to create the administrator (one-time).');
 } else console.log('[afl] DATABASE_URL is not set: Better Auth is disabled; run pnpm db:up && pnpm db:migrate to enable accounts.');
-const challenge = await openArena({ url: process.env.AFL_AGENT_URL, modulePath: process.env.AFL_CHAMPION_MODULE });
+const challenge = await openArena({ url: process.env.AFL_AGENT_URL });
 const manager = new RoomManager(league, challenge);
 console.log('[afl] Defender ready:', challenge.info.name, '(' + challenge.info.mode + ')');
 const handleMCP = createMCPHandler(league, manager, players, challenge);

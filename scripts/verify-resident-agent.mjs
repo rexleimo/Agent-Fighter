@@ -10,7 +10,7 @@ import { League } from '../src/league.js';
 import { RoomManager } from '../src/rooms.js';
 import { strategyTemplate } from '../src/strategy-dsl.js';
 
-const arena = await openArena({ url: process.env.AFL_AGENT_URL, modulePath: process.env.AFL_CHAMPION_MODULE });
+const arena = await openArena({ url: process.env.AFL_AGENT_URL });
 const dataDir = mkdtempSync(join(tmpdir(), 'afl-resident-'));
 const league = new League({ dataDir });
 const manager = new RoomManager(league, arena);
@@ -43,6 +43,8 @@ async function play(room) {
 try {
   const { name, ready, mode } = arena.info;
   assert.ok(ready);
+  assert.equal(name, 'RONIN');
+  assert.equal(arena.info.private, false);
   const direct = await arena.fight({ strategy: strategyTemplate() });
   assert.equal(direct.match.b.name, name);
   assert.equal(direct.ranked, false);

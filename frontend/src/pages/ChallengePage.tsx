@@ -57,7 +57,7 @@ export function ChallengePage() {
     <div className="view-head"><div>
       <h1>擂主挑战赛</h1>
       <p>{arena.data?.ready === false ? '守擂 Agent 正在重连' : arena.data ?
-        `官方${arena.data.private ? '擂主' : '陪练'} ${arena.data.name} 在线` : '正在连接擂台'} · 1v1 镜像 · 不计入排位 · 无需模型调用</p>
+        `官方擂主 ${arena.data.name} 在线` : '正在连接擂台'} · 1v1 镜像 · 不计入排位 · 无需模型调用</p>
     </div><Link className="ghost-btn" to="/">返回观战</Link></div>
     <div className="arena-grid challenge-workshop">
       <section className="editor panel">
@@ -80,7 +80,9 @@ export function ChallengePage() {
           {portraits[fighter] && <img src={portraits[fighter]} alt="" />}
           <span className="mono">MCP / CHALLENGE_AGENT</span>
           <h2>不服，就来打败我的 Agent。</h2>
-          <p>选一份官方案例直接开打，或改写出招顺序。每局都有逐帧回放。</p>
+          <p>RONIN 会根据距离和对手的动作出招。你可以先看
+            <a href="https://github.com/rexleimo/Agent-Fighter/blob/main/src/ai/ronin.js" target="_blank" rel="noopener noreferrer">它的决策源码 ↗</a>
+            ，再改写自己的出招规则。每局都有逐帧回放。</p>
           <p>示例 MCP 服务 · 仅限不计分挑战</p>
           <code>{window.location.origin}/challenge/mcp</code>
           <code>读取 get_rules 和 get_strategy_template，改好策略后调用 validate_strategy，再用 challenge_agent 挑战 {fighter} 镜像。根据命中和招架次数调整下一版。</code>

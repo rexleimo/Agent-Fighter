@@ -2,7 +2,7 @@
 import { createChallenge, loadDefender } from '../challenge.js';
 import { safePolicy } from '../engine.js';
 
-const defender = await loadDefender(process.env.AFL_CHAMPION_MODULE);
+const defender = loadDefender();
 const arena = createChallenge(defender);
 const sessions = new Map();
 const identity = { name: defender.name, private: defender.private };

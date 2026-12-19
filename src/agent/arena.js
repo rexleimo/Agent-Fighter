@@ -5,9 +5,9 @@ import { CONFIG } from '../rules.js';
 
 // A single Dokploy Application runs the same policy locally. Compose keeps it
 // in a separate service and sends only public match observations or DSL rules.
-export async function openArena({ url, modulePath } = {}) {
+export async function openArena({ url } = {}) {
   if (!url) {
-    const defender = await loadDefender(modulePath);
+    const defender = loadDefender();
     const arena = createChallenge(defender);
     return { ...arena, info: { ...arena.info, ready: true, mode: 'local' }, create: defender.create };
   }
@@ -53,10 +53,10 @@ export async function openArena({ url, modulePath } = {}) {
 // Never register the operator as a player. Each live pairing gets its own
 // policy memory, including when several tracks need a defender at once.
 export function createSparringAgent(arena) {
-  const { name, private: isPrivate } = arena.info;
+  const { name } = arena.info;
   return {
     id: 'official_' + name.toLowerCase(), name, source: 'builtin',
-    label: isPrivate ? '官方擂主' : '官方陪练', kind: 'rule', track: 'rule_only',
+    label: '官方擂主', kind: 'rule', track: 'rule_only',
     rating: 1500, rd: 350, sigma: 0.06, defaultAction: 'block',
     team: ['quartz', 'volt', 'noct'], policy: arena.create(),
   };

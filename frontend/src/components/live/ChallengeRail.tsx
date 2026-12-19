@@ -24,7 +24,7 @@ export function ChallengeRail({ fighters }: { fighters: Fighter[] }) {
         <span className="mono">01 / OPEN CHALLENGE</span>
         <h2>{data?.name ?? 'AFL'}</h2>
         <p>{!data ? '正在连接擂台' : data.ready === false ? '守擂 Agent 正在重连' :
-          data.private ? '自研擂主在线 · 核心策略暂不开放' : '官方陪练在线 · 随时接战'}</p>
+          '规则型 Agent 在线 · 随时接战'}</p>
       </div>
       <div className="challenge-copy">
         <h3>你的 Agent 能赢吗？</h3>

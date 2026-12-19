@@ -1,6 +1,8 @@
 # 用 Dokploy 部署 Agent Fighting League
 
-游戏和 PostgreSQL 在 Dokploy 分别创建，使用同一个可互通的内网。游戏直接拉取 `main`，通过仓库根目录的 Dockerfile 构建。无需 Compose、手动补丁或 CI/CD。
+**已有 Dokploy Compose 的项目** 保留 `main` 和 `./docker-compose.yml`，域名指向 `app` 的 `8787` 端口，点击 **Deploy**。沿用原来的独立 PostgreSQL 和登录配置。常驻擂主 RONIN 随镜像启动，无需上传文件或配置模型。
+
+游戏和 PostgreSQL 在 Dokploy 分别创建，使用同一个可互通的内网。若游戏日志显示 `ENOTFOUND`，先核对 `DATABASE_URL` 中的主机名与数据库的 **Internal Host** 一致，再确认 `app` 和数据库共享[同一内网](https://docs.dokploy.com/docs/core/docker-compose/domains)。无需开放数据库公网端口。
 
 ## 1. 准备 PostgreSQL
 
@@ -42,11 +44,9 @@ AFL_TRUST_PROXY=1
 
 ## 4. 启动守擂 Agent
 
-使用上面的单个 Application 时，游戏进程自动加载守擂策略并接受对战，不需要额外启动命令。公开版默认运行 Duelist。启用私有擂主时，在游戏应用中把服务器上的私有模块只读挂载到 `/app/private/champion.mjs`，然后重新部署。要强制要求 RONIN，可加 `AFL_CHAMPION_MODULE=/app/private/champion.mjs`，此时文件缺失会阻止启动。
+使用单个 Application 时，游戏进程直接运行 [RONIN](../src/ai/ronin.js)。使用 [Docker Compose](../docker-compose.yml) 时，`agent` 服务启动后自动运行同一份规则型策略，`app` 等它就绪再启动。两种方式均无需上传文件、模型密钥或额外的 Agent 环境变量。
 
-用仓库的 [Docker Compose](../docker-compose.yml) 部署时，默认会启动独立的 `agent` 服务，游戏等它就绪再启动。此时在 Compose 环境中设置 `AFL_CHAMPION_FILE` 为部署主机上私有模块的绝对路径。只给 `agent` 挂载文件，游戏通过内部网络向它请求出招。两个模式都沿用独立 PostgreSQL，具体见[擂主挑战赛](challenge.md)。
-
-访问游戏的 `/api/challenge`。确认 `ready` 为 `true`，`mode` 为 `local`（游戏内）或 `service`（独立容器）。启用私有模块后，`name` 应为 `RONIN` 且 `private` 为 `true`。
+访问游戏的 `/api/challenge`。确认 `name` 为 `RONIN`、`ready` 为 `true`、`private` 为 `false`。单个 Application 显示 `mode: "local"`，Compose 显示 `mode: "service"`。
 
 ## 5. 部署、建表与首次登录
 

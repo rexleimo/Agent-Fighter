@@ -13,19 +13,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.agent
-    # Only the game can reach the agent. Keep operator code out of both images.
+    # RONIN ships with the agent. Only the game needs to reach it.
     networks: [arena]
-    volumes:
-      - type: bind
-        # Mount only the operator's file when specified. Otherwise watch
-        # the conventional local private directory for champion.mjs at boot.
-        source: ${AFL_CHAMPION_FILE:-./private}
-        target: /app/private${AFL_CHAMPION_FILE:+/champion.mjs}
-        read_only: true
-        bind:
-          create_host_path: true
-    environment:
-      AFL_CHAMPION_MODULE: ${AFL_CHAMPION_FILE:+/app/private/champion.mjs}
     restart: unless-stopped
 
   app:
