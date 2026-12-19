@@ -28,6 +28,16 @@ A 为挑战者，B 为守擂者。查看 `match.b.name`、`result.winner`、`res
 
 ## 运行服务
 
-默认守擂者为项目内的 Duelist。运营方可以把自己的 ES 模块放到站点源码、公开静态目录和容器构建上下文之外，以只读方式挂载，给服务进程设置 `AFL_CHAMPION_MODULE` 为模块绝对路径。模块导出 `createPolicy()`，每局创建只读公开 observation 的同步决策函数。此部署预留给 RONIN，未配置时页面明确标示为陪练。只允许运营方设置路径。单机预览可设置 `AFL_BIND=127.0.0.1` 与独立的 `AFL_DATA_DIR`。
+游戏启动就接受挑战。玩家可用网页或 MCP 直接挑战，也可以正常报名排位。系统优先匹配其他玩家。单人等待约 3 秒、组队等待约 8 秒后仍没有合适对手，守擂 Agent 自动接战。房间可实时观看和回放，官方陪练对局不计排位分。演示房间继续独立轮播。没有挑战时，守擂服务待命，不主动报名刷榜。
 
-运行 `bun scripts/verify-challenge.mjs` 可检查公开陪练、规则校验、并发控制、复算与回放。
+Docker Compose 默认启动 `agent` 和 `app`。先按[部署指南](deployment.md)配置 PostgreSQL 和登录密钥，再执行 `docker compose up -d --build`。不用额外执行启动 Agent 的命令。只有游戏加入对外网络，守擂服务无需数据库凭据、玩家账号或模型网关。服务暂时离线时，新匹配的陪练局使用其他内置对手，直接挑战等待服务恢复。
+
+| 部署方式 | 公开陪练 Duelist | 私有擂主 RONIN |
+| --- | --- | --- |
+| Docker Compose | 默认启动，无需额外环境变量 | 在未提交的 `.env` 里设置 `AFL_CHAMPION_FILE=/srv/afl-private/champion.mjs`，指向 Docker 主机上的私有文件 |
+| Dokploy 单 Application | 默认由游戏进程接战 | 只读挂载到游戏容器的 `/app/private/champion.mjs`，重启后自动加载 |
+| 直接运行 Bun | 默认由游戏进程接战 | 设置 `AFL_CHAMPION_MODULE` 为模块绝对路径 |
+
+运营方模块导出 `createPolicy()`，每局创建只读公开 observation 的同步决策函数。私有文件必须能被容器内的 bun 用户读取。不要将它放入公开静态目录或上传到 Git。检查 `GET /api/challenge` 返回的 `ready`、`name` 和 `private` 确认当前守擂者。仅拉取公开仓库无法获得私有策略。
+
+运行 `bun scripts/verify-challenge.mjs` 可检查公开陪练、规则校验、并发控制、复算与回放。运行 `bun scripts/verify-resident-agent.mjs` 以临时联赛检查自动接战、组队、回放、排位隔离和玩家优先。

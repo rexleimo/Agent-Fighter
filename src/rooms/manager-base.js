@@ -214,11 +214,14 @@ export function createLobbyCapability() {
 
     startRoom(room, a, b, { pairing = 'rating' } = {}) {
       room.pairing = pairing;
+      // A reused team arena must take the new opponents' rosters.
+      if (room.mode === 'ranked' && room.format === 'team') room.teams = null;
       room.aAgent = a;
       room.bAgent = b;
-      this.agentRoom.set(a.id, room.id);
-      this.agentRoom.set(b.id, room.id);
       for (const agent of [a, b]) {
+        // A resident bot can be in multiple rooms and has no player socket.
+        if (agent.source === 'builtin') continue;
+        this.agentRoom.set(agent.id, room.id);
         const conn = this.agentConns.get(agent.id);
         if (conn) conn.meta.roomId = room.id;
       }

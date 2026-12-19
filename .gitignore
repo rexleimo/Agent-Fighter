@@ -8,6 +8,8 @@ data/training/
 
 # Local secrets and generated build output.
 .env
+private/
+champion.mjs
 web/dist/
 
 # Local agent/tooling state.

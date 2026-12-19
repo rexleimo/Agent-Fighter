@@ -6,11 +6,13 @@ import { renderReplay } from '../engine.js';
 import { parseReplay } from '../replay.js';
 import { parseTeamReplay, flattenTeamReplay } from '../team.js';
 import { createLobbyCapability } from './manager-base.js';
+import { createSparringAgent } from '../agent/arena.js';
 
 /** Matchmaking + broadcast/connection surface. Reads shared manager state via `this`. */
 export function createMatchmakingCapability() {
   return {
     nearestSparring(agent) {
+      if (this.arena?.info.ready) return createSparringAgent(this.arena);
       // Official baselines all hold the same fixed nominal rating, so "nearest
       // rating" cannot discriminate between them. Rotate instead: every
       // registrant meets a different official style instead of the same one.
@@ -258,7 +260,8 @@ export function createMatchmakingCapability() {
  * implementation owned by its capability.
  */
 export class RoomManager {
-  constructor(league) {
+  constructor(league, arena = null) {
+    this.arena = arena;
     Object.assign(this, createLobbyCapability(), createMatchmakingCapability());
     this.init(league);
   }

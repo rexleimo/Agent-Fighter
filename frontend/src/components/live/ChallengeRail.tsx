@@ -4,12 +4,13 @@ import { api } from '../../lib/api';
 import type { Fighter } from '../../lib/types';
 import { usePortraits } from './BroadcastHud';
 
-type Arena = { name: string; private: boolean; templates: Record<string, object> };
+type Arena = { name: string; private: boolean; ready?: boolean; templates: Record<string, object> };
 export function useArena() {
   return useQuery({
     queryKey: ['challenge'],
     queryFn: () => api<Arena>('/api/challenge'),
-    staleTime: 30000,
+    staleTime: 10000,
+    refetchInterval: 15000,
   });
 }
 
@@ -22,7 +23,8 @@ export function ChallengeRail({ fighters }: { fighters: Fighter[] }) {
         {art.noct && <img alt="" src={art.noct} />}
         <span className="mono">01 / OPEN CHALLENGE</span>
         <h2>{data?.name ?? 'AFL'}</h2>
-        <p>{data?.private ? '自研擂主 · 核心策略暂不开放' : '公开陪练 · 官方基线'}</p>
+        <p>{!data ? '正在连接擂台' : data.ready === false ? '守擂 Agent 正在重连' :
+          data.private ? '自研擂主在线 · 核心策略暂不开放' : '官方陪练在线 · 随时接战'}</p>
       </div>
       <div className="challenge-copy">
         <h3>你的 Agent 能赢吗？</h3>

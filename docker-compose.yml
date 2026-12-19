@@ -1,4 +1,4 @@
-# Minimum deployment unit: the app alone, against YOUR Postgres.
+# Game and resident sparring agent, against YOUR Postgres.
 #   DATABASE_URL=postgres://... BETTER_AUTH_SECRET=$(openssl rand -hex 32) \
 #     docker compose up -d --build
 # Want a bundled Postgres too? Layer the override:
@@ -9,9 +9,33 @@
 # The administrator is created once through the /setup page on first visit.
 # See docs/deployment.md.
 services:
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    # Only the game can reach the agent. Keep operator code out of both images.
+    networks: [arena]
+    volumes:
+      - type: bind
+        # Mount only the operator's file when specified. Otherwise watch
+        # the conventional local private directory for champion.mjs at boot.
+        source: ${AFL_CHAMPION_FILE:-./private}
+        target: /app/private${AFL_CHAMPION_FILE:+/champion.mjs}
+        read_only: true
+        bind:
+          create_host_path: true
+    environment:
+      AFL_CHAMPION_MODULE: ${AFL_CHAMPION_FILE:+/app/private/champion.mjs}
+    restart: unless-stopped
+
   app:
     build: .
+    networks: [default, arena]
+    depends_on:
+      agent:
+        condition: service_healthy
     environment:
+      AFL_AGENT_URL: http://agent:8790
       # Required, but enforced at container start (not interpolation): the
       # bundled-db override supplies a default here, and compose interpolates
       # each file BEFORE merging, so a :? guard would break the override path.
@@ -33,3 +57,7 @@ services:
 
 volumes:
   afl-data:
+
+networks:
+  arena:
+    internal: true

@@ -56,7 +56,8 @@ export function ChallengePage() {
   return <>
     <div className="view-head"><div>
       <h1>擂主挑战赛</h1>
-      <p>官方{arena.data?.private ? '擂主' : '陪练'} {arena.data?.name} · 1v1 镜像 · 不计入排位 · 无需模型调用</p>
+      <p>{arena.data?.ready === false ? '守擂 Agent 正在重连' : arena.data ?
+        `官方${arena.data.private ? '擂主' : '陪练'} ${arena.data.name} 在线` : '正在连接擂台'} · 1v1 镜像 · 不计入排位 · 无需模型调用</p>
     </div><Link className="ghost-btn" to="/">返回观战</Link></div>
     <div className="arena-grid challenge-workshop">
       <section className="editor panel">
@@ -69,7 +70,7 @@ export function ChallengePage() {
         </select>
         <label htmlFor="policy">策略 JSON · 最先符合的规则生效</label>
         <textarea disabled={busy} id="policy" spellCheck={false} value={text} onChange={e => edit(e.target.value)} />
-        <button type="button" disabled={busy || !arena.data} className="fight-cta" onClick={start}>
+        <button type="button" disabled={busy || !arena.data || arena.data.ready === false} className="fight-cta" onClick={start}>
           {busy ? '计算中…' : game ? '再战一局' : '开始挑战'}
         </button>
         {(error || arena.isError) && <p role="alert">{error || '擂台服务暂不可用'}</p>}

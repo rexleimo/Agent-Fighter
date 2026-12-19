@@ -40,7 +40,15 @@ AFL_TRUST_PROXY=1
 - 将示例网址换成实际站点地址，含 `https://` 且末尾不加斜杠。默认信任该来源，额外来源可通过 `BETTER_AUTH_TRUSTED_ORIGINS` 显式指定，多个来源用逗号分隔。
 - 这里假定通过 Dokploy 的可信反向代理访问游戏。不要额外将 8787 映射到公网。直连容器时保留 `AFL_TRUST_PROXY=0`。
 
-## 4. 部署、建表与首次登录
+## 4. 启动守擂 Agent
+
+使用上面的单个 Application 时，游戏进程自动加载守擂策略并接受对战，不需要额外启动命令。公开版默认运行 Duelist。启用私有擂主时，在游戏应用中把服务器上的私有模块只读挂载到 `/app/private/champion.mjs`，然后重新部署。要强制要求 RONIN，可加 `AFL_CHAMPION_MODULE=/app/private/champion.mjs`，此时文件缺失会阻止启动。
+
+用仓库的 [Docker Compose](../docker-compose.yml) 部署时，默认会启动独立的 `agent` 服务，游戏等它就绪再启动。此时在 Compose 环境中设置 `AFL_CHAMPION_FILE` 为部署主机上私有模块的绝对路径。只给 `agent` 挂载文件，游戏通过内部网络向它请求出招。两个模式都沿用独立 PostgreSQL，具体见[擂主挑战赛](challenge.md)。
+
+访问游戏的 `/api/challenge`。确认 `ready` 为 `true`，`mode` 为 `local`（游戏内）或 `service`（独立容器）。启用私有模块后，`name` 应为 `RONIN` 且 `private` 为 `true`。
+
+## 5. 部署、建表与首次登录
 
 1. 初次部署时先把访问范围限制为管理员自己。保存上述设置后点击 **Deploy**。Dokploy 构建镜像，游戏以非 root 用户运行，启动前按顺序执行 `drizzle/` 下待执行的迁移。迁移失败时容器停止，修好配置后重新部署即可。
 2. 日志应出现 `[afl] PostgreSQL migrations complete`。访问 `/healthz`，确认 `status` 为 `ok` 且 `accounts` 为 `true`。若没有任何账号配置，裸镜像保留无账号试玩模式，`accounts` 为 `false`。

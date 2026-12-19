@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toNodeHandler } from 'better-auth/node';
-import { createChallenge, loadDefender } from './challenge.js';
+import { openArena } from './agent/arena.js';
 import { League } from './league.js';
 import { RoomManager } from './rooms.js';
 import { auth } from './auth.js';
@@ -45,8 +45,9 @@ const handleAuth = auth ? toNodeHandler(auth) : null;
 if (auth) {
   if (await needsSetup({ players })) console.log('[afl] no admin yet: open /setup to create the administrator (one-time).');
 } else console.log('[afl] DATABASE_URL is not set: Better Auth is disabled; run pnpm db:up && pnpm db:migrate to enable accounts.');
-const manager = new RoomManager(league);
-const challenge = createChallenge(await loadDefender(process.env.AFL_CHAMPION_MODULE));
+const challenge = await openArena({ url: process.env.AFL_AGENT_URL, modulePath: process.env.AFL_CHAMPION_MODULE });
+const manager = new RoomManager(league, challenge);
+console.log('[afl] Defender ready:', challenge.info.name, '(' + challenge.info.mode + ')');
 const handleMCP = createMCPHandler(league, manager, players, challenge);
 const handleExamples = createMCPHandler(league, null, null, challenge, true);
 // The hosted (MCP-only) track stays watchable through the exhibition rotation:
@@ -97,6 +98,7 @@ server.listen(PORT, process.env.AFL_BIND || undefined, () => {
 });
 
 process.on('SIGINT', () => {
+  challenge.close?.();
   manager.shutdown();
   server.close(() => process.exit(0));
 });

@@ -1,0 +1,8 @@
+FROM oven/bun:1.4-alpine
+WORKDIR /app
+ENV NODE_ENV=production AFL_AGENT_BIND=0.0.0.0
+COPY src ./src
+USER bun
+HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=3 \
+  CMD bun -e "fetch('http://127.0.0.1:8790/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["bun", "src/agent/service.js"]

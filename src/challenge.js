@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { setImmediate } from 'node:timers/promises';
 import { createMatch, safePolicy } from './engine.js';
@@ -10,10 +11,13 @@ import { policyFromStrategy, strategyHash, strategyTemplates } from './strategy-
 // Only the operator can supply a policy module. Requests contain declarative
 // rules only. Never package the module in the web tree or the public repo.
 export async function loadDefender(file) {
+  const mounted = '/app/private/champion.mjs';
+  if (!file && existsSync(mounted)) file = mounted;
   if (!file) return { name: 'Duelist', private: false, create: () => createDuelist('rushdown') };
   if (!path.isAbsolute(file)) throw new Error('AFL_CHAMPION_MODULE must be an absolute path');
   const mod = await import(pathToFileURL(file).href);
   if (typeof mod.createPolicy !== 'function') throw new Error('Invalid champion module');
+  if (typeof mod.createPolicy() !== 'function') throw new Error('Champion must create a synchronous policy');
   return { name: 'RONIN', private: true, create: mod.createPolicy };
 }
 

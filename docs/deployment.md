@@ -39,7 +39,7 @@ export BETTER_AUTH_TRUSTED_ORIGINS="https://league.example.com"
 docker compose -f docker-compose.yml -f docker-compose.bundled-db.yml up -d --build
 ```
 
-两条路径都由 Docker 入口以非 root 用户运行 `bun src/db/migrate.js`，成功后再启动游戏。`/app/data`（`league.json` + 回放）
+两条 Compose 路径都先启动独立的 `agent` 服务，默认由 Duelist 接战。可用 `AFL_CHAMPION_FILE` 挂载[私有擂主](challenge.md)。游戏容器以非 root 用户运行 `bun src/db/migrate.js`，成功后再启动游戏。`/app/data`（`league.json` + 回放）
 与数据库各自持久化。应用以**非 root** 用户运行，内置 `HEALTHCHECK` 轮询 `/healthz`。
 
 ### 密钥 vs 公开配置（别混淆）

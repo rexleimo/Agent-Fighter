@@ -1,4 +1,4 @@
-# 旧版一体化部署示例（固定在 4799aed）。独立数据库 + main 请用 docs/RELEASE-DOKPLOY.md。
+# 捆绑 PostgreSQL 的部署示例。已有独立数据库请改用 docs/RELEASE-DOKPLOY.md。
 # 本示例选择 Docker Compose → Raw，域名指向 game 的 8787 端口。
 # 此配置会创建独立的 PostgreSQL。已有数据库或旧联赛数据时请先规划迁移。
 # 在 Environment 里设置 AFL_PUBLIC_URL（含 https://，不带结尾斜杠），
@@ -21,13 +21,28 @@ services:
       retries: 20
     restart: unless-stopped
 
-  game:
+  agent:
     build:
-      context: "https://github.com/rexleimo/Agent-Fighter.git#4799aed5e32b9d3e290fb94d643fdd494180b5f0"
+      context: "https://github.com/rexleimo/Agent-Fighter.git#main"
+      dockerfile: Dockerfile.agent
+    networks: [arena]
+    volumes:
+      - "${AFL_CHAMPION_FILE:-afl-champion}:/app/private${AFL_CHAMPION_FILE:+/champion.mjs}:ro"
+    environment:
+      AFL_CHAMPION_MODULE: ${AFL_CHAMPION_FILE:+/app/private/champion.mjs}
+    restart: unless-stopped
+
+  game:
+    networks: [default, arena]
+    build:
+      context: "https://github.com/rexleimo/Agent-Fighter.git#main"
     depends_on:
+      agent:
+        condition: service_healthy
       db:
         condition: service_healthy
     environment:
+      AFL_AGENT_URL: http://agent:8790
       PORT: "8787"
       AFL_BIND: "0.0.0.0"
       AFL_DATA_DIR: /app/data
@@ -36,30 +51,15 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${AFL_PUBLIC_URL:?Set AFL_PUBLIC_URL to your public origin}
       BETTER_AUTH_TRUSTED_ORIGINS: ${AFL_PUBLIC_URL:?Set AFL_PUBLIC_URL to your public origin}
-    # 避免原入口把 sh 的参数传给 BusyBox su。仅挂载目录授权需要 root。
-    # 当前发布镜像只包含生产依赖。通过 drizzle-orm 执行已有迁移。
-    entrypoint: ["/bin/sh", "-ec"]
-    command:
-      - |
-        chown bun:bun /app/data
-        exec su -p bun -s /bin/sh <<'START'
-        set -e
-        bun -e '
-          import { createDb } from "./src/db/client.js";
-          import { migrate } from "drizzle-orm/node-postgres/migrator";
-          const { db, pool } = createDb();
-          try {
-            await migrate(db, { migrationsFolder: "./drizzle" });
-          } finally {
-            await pool.end();
-          }
-        '
-        exec bun src/server.js
-        START
     volumes:
       - afl-data:/app/data
     restart: unless-stopped
 
+networks:
+  arena:
+    internal: true
+
 volumes:
+  afl-champion: {}
   afl-postgres: {}
   afl-data: {}

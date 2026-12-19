@@ -8,6 +8,23 @@ import { teamView } from '../team.js';
 import { explain, isRemoteSide } from './shared.js';
 import { createRoomCoreCapability } from './room-core.js';
 
+async function askDefender(room, match, side) {
+  const opened = match.obs;
+  const agent = match[side];
+  let action;
+  try {
+    action = await agent.policy(opened[side]);
+  } catch {
+    // Leave the tick pending. The usual timeout path records the fallback.
+    return;
+  }
+  // A delayed service reply must never change the next tick or round.
+  if (room.current !== match || match.finished || match.obs !== opened || match.match.tick !== opened.tick) return;
+  match.pending[side] = safePolicy(() => action, opened[side], agent.defaultAction);
+  match.decisions[side].decisions += 1;
+  match.decisions[side].totalMs += Date.now() - opened.openedAt;
+}
+
 /** Tick/act/resolve/finish surface. Reads shared room state via `this`. */
 export function createRoomTickCapability() {
   return {
@@ -35,7 +52,9 @@ export function createRoomTickCapability() {
       c.pending = { a: null, b: null };
       for (const side of ['a', 'b']) {
         const agent = c[side];
-        if (agent.source === 'builtin') {
+        if (agent.source === 'builtin' && agent.policy) {
+          void askDefender(this, c, side);
+        } else if (agent.source === 'builtin') {
           const builtin = getBuiltinAgent(agent.id);
           c.pending[side] = safePolicy(builtin ? builtin.policy : () => 'block', obs[side], agent.defaultAction);
         } else if (agent.source === 'hosted' && agent.hostedStrategy) {
@@ -126,7 +145,8 @@ export function createRoomTickCapability() {
           while (fires.length < agent.hostedStrategy.rules.length) fires.push(0);
           if (ruleIndex >= 0) fires[ruleIndex] += 1;
         }
-        const fallback = ruleIndex < 0 || (side === 'a' ? nullA : nullB);
+        const fallback = (agent.source === 'hosted' && agent.hostedStrategy && ruleIndex < 0)
+          || (side === 'a' ? nullA : nullB);
         if (fallback) {
           c.fallbackTicks[side] += 1;
           c.decisions[side].fallback += 1;
@@ -175,6 +195,7 @@ export function createRoomTickCapability() {
       const c = this.current;
       if (!c || c.finished) return;
       c.finished = true;
+      for (const agent of [c.a, c.b]) agent.policy?.close?.();
       clearTimeout(c.timer);
       if (this.intermission) clearTimeout(this.intermission.timer);
       this.intermission = null;
@@ -214,7 +235,7 @@ export function createRoomTickCapability() {
       this.endedAt = new Date().toISOString();
       for (const side of ['a', 'b']) {
         const conn = this.agentConns.get(c[side].id);
-        if (conn) conn.send({ type: 'match_end', matchId: c.matchId, result: fullResult, ratingDelta: this.ranked ? (side === 'a' ? match.ratingDeltaA : match.ratingDeltaB) : 0, ranked: this.ranked });
+        if (conn) conn.send({ type: 'match_end', matchId: c.matchId, result: fullResult, ratingDelta: side === 'a' ? match.ratingDeltaA : match.ratingDeltaB, ranked: match.ranked });
       }
       this.broadcast({
         type: 'match_end',

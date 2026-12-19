@@ -10,6 +10,8 @@ node_modules
 .tmp-rig
 .env
 .env.*
+private
+**/private
 data
 src/data
 **/.afl-token
