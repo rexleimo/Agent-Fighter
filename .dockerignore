@@ -9,6 +9,8 @@ node_modules
 .tmp-*
 .tmp-rig
 .env
+**/Dokploy-RONIN-*.txt
+**/Dokploy-Better-Auth-*.txt
 .env.*
 private
 **/private

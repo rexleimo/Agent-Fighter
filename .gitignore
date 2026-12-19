@@ -8,6 +8,8 @@ data/training/
 
 # Local secrets and generated build output.
 .env
+Dokploy-RONIN-*.txt
+Dokploy-Better-Auth-*.txt
 private/
 champion.mjs
 web/dist/

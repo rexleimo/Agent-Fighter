@@ -15,7 +15,10 @@ export async function loadDefender(file) {
   if (!file && existsSync(mounted)) file = mounted;
   if (!file) return { name: 'Duelist', private: false, create: () => createDuelist('rushdown') };
   if (!path.isAbsolute(file)) throw new Error('AFL_CHAMPION_MODULE must be an absolute path');
-  const mod = await import(pathToFileURL(file).href);
+  return privateDefender(await import(pathToFileURL(file).href));
+}
+
+export function privateDefender(mod) {
   if (typeof mod.createPolicy !== 'function') throw new Error('Invalid champion module');
   if (typeof mod.createPolicy() !== 'function') throw new Error('Champion must create a synchronous policy');
   return { name: 'RONIN', private: true, create: mod.createPolicy };
